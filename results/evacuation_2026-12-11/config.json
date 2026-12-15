@@ -1,0 +1,138 @@
+{
+  "date": "2026-12-11",
+  "time": "01:23",
+  "full": false,
+  "groups": false,
+  "plus": [],
+  "start_inside": 21687,
+  "on_open_roads": 2571,
+  "params": {
+    "speed": 1.2,
+    "q_max": 1.3,
+    "rho_jam": 5.4,
+    "dt": 1.0,
+    "response_s": 0.0,
+    "cell_len": 5.0,
+    "room_door": 3.0,
+    "laddu_door": 6.0,
+    "tol": 1.0,
+    "max_s": 14400,
+    "record_s": 10,
+    "choice_rounds": 30,
+    "pace": [
+      0.8,
+      1.0,
+      0.7
+    ]
+  },
+  "exits": {
+    "E1": {
+      "name": "VQC-II west end",
+      "point": [
+        884,
+        785
+      ],
+      "door_width_m": 6,
+      "why": "west end of the 31-compartment corridor (compartments 1-16)"
+    },
+    "E2": {
+      "name": "VQC-II east end",
+      "point": [
+        1248,
+        785
+      ],
+      "door_width_m": 6,
+      "why": "east end of the compartment corridor, by the Narayanagiri sheds"
+    },
+    "E3": {
+      "name": "Free-darshan corridor",
+      "point": [
+        890,
+        600
+      ],
+      "door_width_m": 4,
+      "why": "half-way along the 365 m corridor to the bridge"
+    },
+    "E4": {
+      "name": "Bridge landing by Mahadwaram",
+      "point": [
+        800,
+        450
+      ],
+      "door_width_m": 4,
+      "why": "where the bridge comes down beside the temple, before the lanes merge at Mahadwaram; serves the temple lanes"
+    },
+    "E5": {
+      "name": "South Mada street corner",
+      "point": [
+        790,
+        410
+      ],
+      "door_width_m": 4,
+      "why": "where the pre-registered corridor leaves the south Mada street for Mahadwaram; the pre-registered line reaches this far"
+    },
+    "A1": {
+      "name": "Optimised gate A1",
+      "point": [
+        1240,
+        842
+      ],
+      "door_width_m": 4,
+      "why": "Narayanagiri sheds"
+    },
+    "A2": {
+      "name": "Optimised gate A2",
+      "point": [
+        1240,
+        882
+      ],
+      "door_width_m": 4,
+      "why": "Narayanagiri sheds"
+    },
+    "A3": {
+      "name": "Optimised gate A3",
+      "point": [
+        1240,
+        912
+      ],
+      "door_width_m": 4,
+      "why": "Narayanagiri sheds"
+    },
+    "B1": {
+      "name": "Optimised gate B1",
+      "point": [
+        1049.0,
+        785
+      ],
+      "door_width_m": 2.0,
+      "why": "between compartments (north side)"
+    },
+    "B2": {
+      "name": "Optimised gate B2",
+      "point": [
+        1019.0,
+        785
+      ],
+      "door_width_m": 2,
+      "why": "between compartments (south side)"
+    },
+    "X": {
+      "name": "Normal exit (Akhilandam)",
+      "point": [
+        880,
+        540
+      ],
+      "door_width_m": 4.0,
+      "why": "end of the exit lane"
+    },
+    "G": {
+      "name": "Sheds entry gate (Narayanagiri)",
+      "point": [
+        1240,
+        1062
+      ],
+      "door_width_m": 6.0,
+      "why": "back out through the entry of the sheds"
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-11",
+  "time": "01:23",
+  "state": "design",
+  "groups": false,
+  "base": [],
+  "objective": "mean",
+  "start_inside": 21687,
+  "runs": 344,
+  "gates": [
+    {
+      "id": "A1",
+      "where": "Narayanagiri sheds",
+      "x": 1240,
+      "y": 802,
+      "door": [
+        1244.5,
+        800,
+        3,
+        4
+      ],
+      "width": 4,
+      "out": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "A2",
+      "where": "Narayanagiri sheds",
+      "x": 1240,
+      "y": 832,
+      "door": [
+        1244.5,
+        830,
+        3,
+        4
+      ],
+      "width": 4,
+      "out": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "A3",
+      "where": "Narayanagiri sheds",
+      "x": 1240,
+      "y": 1022,
+      "door": [
+        1244.5,
+        1020,
+        3,
+        4
+      ],
+      "width": 4,
+      "out": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "B1",
+      "where": "VQC-II corridor, west end",
+      "x": 884,
+      "y": 785,
+      "door": [
+        881.5,
+        782,
+        3,
+        6
+      ],
+      "width": 6,
+      "out": [
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "B2",
+      "where": "between compartments (south side)",
+      "x": 1059.0,
+      "y": 785,
+      "door": [
+        1058,
+        779.5,
+        2,
+        3
+      ],
+      "width": 2,
+      "out": [
+        0,
+        -1
+      ]
+    }
+  ]
+}

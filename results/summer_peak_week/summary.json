@@ -1,0 +1,22 @@
+{
+  "population": 930857,
+  "departed": 930857,
+  "balked": 66179,
+  "clearance_hours": 255.0962422249532,
+  "mean_system_minutes": 636.0470695768755,
+  "p95_system_minutes": 1429.629530592754,
+  "peak_system": 55733,
+  "departed_by_arrival_end": 817364,
+  "peak_room_admission_queue": 35012,
+  "mean_room_admission_wait_s": 35062.35486340509,
+  "mean_room_wait_s": 22334.71815236035,
+  "walkin_wait_to_darshan_p50_h": 21.530379604324082,
+  "walkin_wait_to_darshan_p90_h": 23.958009912350203,
+  "prereg_wait_to_darshan_p50_h": 0.2832747315430121,
+  "tonsure_share": 0.37957829388512254,
+  "walkin_share": 0.6196225628641134,
+  "reported_days": 7,
+  "warmup_days": 3,
+  "mean_daily_darshans": 81895.71428571429,
+  "mean_daily_balked": 8773.57142857143
+}

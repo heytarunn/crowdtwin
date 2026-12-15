@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirumala pilgrim-flow twin</title>
+<meta name="claude:search" content="An interactive digital twin of pilgrim flow at a temple for 1 to 15 December 2026. Pick a day and press play to watch pilgrims walk walled channels, queue, wait in 31 compartments and reach darshan, with a 30-minute forecast panel and the backlog carried between days. Looks like an operations control-room map with a day strip, live counters and charts; a discrete-event crowd simulation player.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Martel:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf7f0,#140d0b);--ink:light-dark(#1d1310,#f4ebe3);--mute:light-dark(#6b5a50,#b9a89c);--rule:light-dark(#e7dccd,#3a2a24);
+--band:light-dark(#6e1b12,#3b0f0a);--bandink:#fff3e6;--acc:#f08a1c;--card:light-dark(#fff,#1e1512);
+--map:light-dark(#efe6d6,#1b1411);--floor:light-dark(#fffaf1,#2c211c);--wall:light-dark(#2a1d18,#e9dccf);--room:light-dark(#f6dfbf,#4a3020);--hall:light-dark(#dbe6f5,#22304a);--station:light-dark(#f3c35b,#a8741c);
+--exit:light-dark(#047857,#34d399);--child:#f47230;--adult:#257de0;--elderly:#00b894;--evac:#dc2626;--walk:#dc2626;--walkpre:#2563eb;--out:#ea580c;--rm:#9b1c1c;--line:#be185d;--linepre:#1d4ed8;--queue:#7c3aed;--serve:#16a34a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:var(--bandink);padding:18px 20px 14px}
+h1{font:800 clamp(26px,3.6vw,40px)/1.05 Martel,Georgia,serif;margin:0 0 4px}
+header p{margin:0;color:#f3d9c2;font-size:15px;max-width:80ch}
+.days{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scroll-snap-type:x mandatory}
+.day{flex:none;scroll-snap-align:start;width:96px;border:1px solid #ffffff33;background:#ffffff12;color:var(--bandink);border-radius:10px;padding:8px 9px;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.day b{display:block;font-size:15px}.day small{display:block;font-size:13px;color:#f3d9c2}
+.day i{display:block;height:5px;border-radius:3px;background:var(--acc);margin-top:6px}
+.day[aria-pressed=true]{background:var(--bandink);color:var(--band);border-color:var(--bandink)}.day[aria-pressed=true] small{color:var(--band)}
+.day:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1500px;margin:0 auto;padding:16px}
+.top{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+@media(max-width:980px){.top{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--map);border-radius:12px;position:relative;overflow:hidden}
+canvas#map{display:block;width:100%;height:clamp(420px,70vh,760px);touch-action:none;cursor:grab}
+.views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.views button,.ctl button,.ctl select{font:600 14px Inter,sans-serif;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer}
+.views #grp{margin-left:auto}.views #grp[aria-pressed=true]{background:#6a4ce2;border-color:#6a4ce2;color:#fff}
+.gtab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.gtab td,.gtab th{padding:4px;border-bottom:1px solid var(--rule);text-align:right}.gtab th{color:var(--mute);font-weight:600;font-size:13px}.gtab td:first-child,.gtab th:first-child{text-align:left}
+.views button[aria-pressed=true]{background:var(--band);color:var(--bandink);border-color:var(--band)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;font-size:13px;color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.ctl #play{background:var(--acc);color:#2b1200;border-color:var(--acc);min-width:96px;font-size:16px}
+.ctl input[type=range]{flex:1 1 220px;accent-color:var(--acc);height:40px}
+.clock{font:800 34px/1 Martel,Georgia,serif}
+.side{display:grid;gap:14px;align-content:start}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.card h2{font:700 17px/1.3 Inter,sans-serif;margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.kpis div{border-left:3px solid var(--c,var(--rule));padding-left:9px}
+.kpis b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpis small{color:var(--mute);font-size:13px}
+.fc table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.fc td,.fc th{padding:5px 4px;border-bottom:1px solid var(--rule);text-align:right}.fc th:first-child,.fc td:first-child{text-align:left}
+.fc th{font-weight:600;color:var(--mute);font-size:13px}
+.fc tr{cursor:pointer}.fc tr[aria-selected=true] td{background:light-dark(#fdf0e1,#2d1d14)}
+svg{display:block;width:100%}
+.alerts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.alerts li{padding:7px 10px;border-radius:8px;font-size:14px;background:light-dark(#fff3e6,#2b1a10);border-left:4px solid var(--acc)}
+.alerts li.hi{border-color:#dc2626;background:light-dark(#fdecec,#2f1313)}.alerts li.ok{border-color:#16a34a;background:light-dark(#ecf8ef,#12261a)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.bk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.bk b{text-align:right}.bk .h{color:var(--mute);font-weight:600;font-size:13px}
+.sum{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px}.sum b{font-size:20px;display:block}
+details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:32px}
+details p,details li{font-size:15px;max-width:90ch}
+#evac{background:#b91c1c;color:#fff;border-color:#b91c1c}#evac[aria-pressed=true]{background:var(--card);color:#b91c1c}
+.exits{display:grid;gap:2px;margin:4px 0 8px}
+.exits label{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--rule)}
+.exits input{width:18px;height:18px;accent-color:var(--exit);margin:0}.exits b.id{color:var(--exit)}.exits label.off b.id{color:var(--mute)}
+.exits small{color:var(--mute);font-size:12px;display:block;line-height:1.25}.exits .cnt{font-variant-numeric:tabular-nums;font-weight:600}
+.exbtn{display:flex;gap:6px;flex-wrap:wrap}.exbtn button{font:600 13px Inter,sans-serif;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:8px;padding:0 10px;min-height:34px;cursor:pointer}
+.evstat{font-size:14px;font-variant-numeric:tabular-nums}.evstat b{font-size:20px}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:32px}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}details.fold>summary h2 small{font-weight:500;color:var(--mute);font-size:13px}details.fold>summary::after{content:'▸';color:var(--mute);font-size:14px;transition:transform .15s}details.fold[open]>summary::after{transform:rotate(90deg)}details.fold[open]>summary{margin-bottom:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--rule);margin:0 0 12px}.tabs button{font:600 14px Inter,sans-serif;border:1px solid transparent;border-bottom:none;background:none;color:var(--mute);padding:8px 14px;min-height:40px;border-radius:8px 8px 0 0;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);background:var(--card);border-color:var(--rule);margin-bottom:-1px}
+.badge{font:700 11px Inter,sans-serif;background:#fef3c7;color:#92400e;border-radius:10px;padding:2px 7px;margin-left:4px;vertical-align:1px}
+.form{display:grid;gap:8px;margin:8px 0}.form label{display:grid;gap:3px;font-size:13px;color:var(--mute)}.form input[type=number]{font:14px Inter,sans-serif;min-height:34px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink);padding:0 8px;width:7em}
+.form select{font:14px Inter,sans-serif;min-height:34px;border:1px solid var(--rule);border-radius:8px;background:var(--card);color:var(--ink);padding:0 6px}
+progress{width:100%;margin:8px 0 4px}.log{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:var(--mute);margin:4px 0 8px;max-height:220px;overflow:auto}
+.plist{list-style:none;padding:0;margin:8px 0;font-size:14px}.plist li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--rule);min-height:34px}.plist button{border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:6px;min-width:30px;min-height:28px;cursor:pointer}
+.fogkey{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.fogkey label{display:inline-flex;gap:4px;align-items:center;font-weight:600}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tirumala pilgrim-flow twin, 1–15 December 2026</h1>
+  <p>One continuous discrete-event run: what is still queued at midnight carries into the next day. Pick a day, press play, and watch the next 30 minutes forecast beside it.</p>
+  <div class="days" id="days" role="group" aria-label="Day"></div>
+</header>
+<main>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Mode" hidden>
+    <button role="tab" data-tab="twin" aria-selected="true">Twin</button>
+    <button role="tab" data-tab="opt" aria-selected="false">Gate optimiser</button>
+    <button role="tab" data-tab="place" aria-selected="false">Place gates <span class="badge">In progress</span></button>
+  </div>
+  <div class="top">
+    <section>
+      <div class="views" id="viewrow"><div class="views" id="views" role="group" aria-label="Map view" style="margin:0"></div><button id="grp" aria-pressed="false" title="Groups of 2-12 with children, adults and elderly; a group walks at its slowest member's pace">Groups &amp; ages</button></div>
+      <p class="note" id="grpnote" hidden>The groups-and-ages twin is not built yet: run <code>python twin_build.py --groups</code>, then reload.</p>
+      <div class="mapbox">
+        <canvas id="map" aria-label="Map of walled channels with moving pilgrims"></canvas>
+        <div id="load">Loading…</div>
+      </div>
+      <div class="key" id="key"></div>
+      <div class="ctl">
+        <button id="play" aria-label="Play">▶ Play</button>
+        <button id="evac" aria-pressed="false" hidden>⚠ Start evacuation</button>
+        <span class="clock" id="clock">00:00</span>
+        <input type="range" id="time" min="0" max="1439" value="0" aria-label="Time of day">
+        <label for="speed" class="note" style="margin:0">Speed</label>
+        <select id="speed"><option value="1">1 min/s</option><option value="5">5 min/s</option><option value="10" selected>10 min/s</option><option value="30">30 min/s</option><option value="60">1 h/s</option></select>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="card" id="optcard" data-pane="opt" hidden><h2>Gate optimiser</h2>
+        <p class="note" style="margin-top:0">Finds the best places for any number of emergency gates between the sheds entry gate and the compartments (A), then after the compartments (B), by evacuating every candidate position with the twin's evacuation model. The E1–E5 gates ticked in the Twin tab stay open. <code>optimise_gates.py</code> runs the same search and saves the figures.</p>
+        <div class="form">
+          <label>Start from <select id="optstate"><option value="design" selected>Design case: busiest minute, sheds and compartments full</option><option value="twin">The moment on screen</option></select></label>
+          <label>Gates before the compartments (A), up to <input type="number" id="opta" min="0" max="30" step="1" value="3"></label>
+          <label>Gates after the compartments (B), up to <input type="number" id="optb" min="0" max="30" step="1" value="2"></label>
+          <label>Score <select id="optobj"><option value="mean" selected>Average time to get out</option><option value="p95">Time until 95 % are out</option><option value="all">Time until everyone is out</option></select></label>
+          <label>Keep gates apart by at least <select id="optsp"><option value="10">10 m</option><option value="30" selected>30 m</option><option value="60">60 m</option></select></label>
+        </div>
+        <div class="exbtn"><button id="optrun">Run optimiser</button></div>
+        <progress id="optprog" value="0" max="1" aria-label="Optimiser progress"></progress>
+        <pre id="optlog" class="log"></pre>
+        <div id="optres"></div>
+      </div>
+      <div class="card" id="placecard" data-pane="place" hidden><h2>Place gates <span class="badge">In progress</span></h2>
+        <p class="note" style="margin-top:0">Click on the sheds, a corridor or the temple lanes to add an emergency gate; clicking the same place again replaces it. A gate snaps to the nearest cell boundary of the route (5 m apart or less) and opens towards the side you clicked. Drag to pan, scroll to zoom. In progress: nothing yet checks that there is open ground behind a gate, gates cannot be dragged, and they are lost on reload.</p>
+        <div class="form">
+          <label>Gate width <select id="plw"><option value="2">2 m</option><option value="3">3 m</option><option value="4" selected>4 m</option><option value="6">6 m</option></select></label>
+          <label>Start from <select id="plstate"><option value="twin" selected>The moment on screen</option><option value="design">Design case: busiest minute, sheds and compartments full</option></select></label>
+        </div>
+        <ul id="plist" class="plist"></ul>
+        <div class="exbtn"><button id="plcmp">Compare with and without my gates</button><button id="plgo">Evacuate with my gates</button><button id="plclear">Clear</button></div>
+        <div id="plres"></div>
+      </div>
+      <div class="card" id="evcard" hidden><h2>Evacuation</h2>
+        <div class="evstat" id="evstat"></div>
+        <svg id="evchart" height="150" aria-label="Pilgrims still inside during the evacuation"></svg>
+      </div>
+      <details class="card fold" id="grpcard" hidden><summary><h2>Groups and ages</h2></summary><div id="grpbody"></div><p class="note" id="grpnow"></p></details>
+      <details class="card fold" id="exitcard" data-pane="twin" hidden><summary><h2>Emergency gates <small id="exitcount"></small></h2></summary>
+        <p class="note" id="exitnote" style="margin:0"></p>
+        <div class="exits" id="exitlist"></div>
+        <div class="exbtn"><button data-set="all">Open all</button><button data-set="E">Only E1–E5</button><button data-set="none">Close all</button></div>
+      </details>
+      <div class="card" data-pane="twin"><h2 id="nowh">Now</h2><div class="kpis" id="kpis"></div></div>
+      <div class="card fc" data-pane="twin"><h2>Next 30 minutes</h2>
+        <table><thead><tr><th>Forecast</th><th>now</th><th>+30 min</th><th>80% range</th></tr></thead><tbody id="fct"></tbody></table>
+        <svg id="fan" height="150" aria-label="Forecast chart"></svg>
+        <p class="note" id="fcnote"></p>
+        <p class="note"><b>80% range:</b> the forecast plays the next 30 minutes 300 times, each run with its own random arrivals, arrival rate and darshan rate. The bold figure is the middle run (the median); the range goes from the 10th to the 90th percentile of the 300 runs, so 8 runs in 10 end inside it. How often the real outcome fell inside it over the whole twin is under “Forecast accuracy, data and assumptions” below the map.</p>
+        <ul class="alerts" id="alerts"></ul>
+      </div>
+    </aside>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2 id="dayh">The day</h2><div class="sum" id="sum"></div><svg id="tl" height="190" aria-label="Day timeline"></svg><p class="note">Click the chart to jump to a time. Diamonds mark live-status bulletins.</p></div>
+    <div class="card"><h2>Backlog carried between days</h2><div class="bk" id="bk"></div><p class="note" id="bknote"></p></div>
+  </div>
+  <details><summary>Forecast accuracy, data and assumptions</summary><div id="about"></div></details>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s), esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('en-IN'), hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
+const probe=document.body.appendChild(Object.assign(document.createElement('i'),{hidden:true}));   // canvas and SVG attributes cannot read light-dark(): resolve it to a plain colour
+const css=n=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();if(!v.startsWith('light-dark'))return v;probe.style.color=v;return getComputedStyle(probe).color};
+const KEY=[['--walk','Walking, free darshan'],['--walkpre','Walking, pre-registered'],['--out','Outside line'],['--rm','In a compartment'],['--line','Free darshan line'],['--linepre','Pre-registered line'],['--queue','Counter queue'],['--serve','Being served']];
+$('#key').innerHTML=KEY.map(([c,l])=>`<span style="--c:var(${c})">${l}</span>`).join('');
+const VIEWS={'Whole site':[0,0,1400,1100],'Temple':[655,385,905,605],'Compartments':[880,742,1262,834],'Entry and sheds':[1150,830,1360,1090]};
+let IDX,L,D,day,t=0,playing=false,view=VIEWS['Whole site'],cache={},sel=0,last=0,stat=null,P=null,order=null,maxDur=0;
+const cv=$('#map'),ctx=cv.getContext('2d');
+
+/* ---------- geometry helpers ---------- */
+function mkPL(pts,amp){const p=[];for(let i=0;i<pts.length;i+=2)p.push([pts[i],pts[i+1]]);const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return{p,c,len:c[c.length-1],a:amp}}
+const plOf=list=>mkPL(list.flat(),null);
+function at(pl,d,lat){d=Math.max(0,Math.min(pl.len,d));let k=1;while(k<pl.c.length-1&&pl.c[k]<d)k++;const a=pl.p[k-1],b=pl.p[k],L=(pl.c[k]-pl.c[k-1])||1e-9,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,f=d-pl.c[k-1],w=(pl.a?pl.a[Math.min(k-1,pl.a.length-1)]:1)*lat;return[a[0]+ux*f-uy*w,a[1]+uy*f+ux*w]}
+const hash=i=>{let x=(i*2654435761)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;return(x>>>0)/4294967296};
+
+/* ---------- map drawing ---------- */
+let W=0,H=0,s=1,ox=0,oy=0;
+function fit(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;W=cv.width;H=cv.height;
+  const [x0,y0,x1,y1]=view;s=Math.min(W/(x1-x0),H/(y1-y0));ox=(W-(x1-x0)*s)/2-x0*s;oy=(H-(y1-y0)*s)/2+y1*s;stat=null;draw()}
+const X=x=>x*s+ox,Y=y=>oy-y*s;
+function staticLayer(){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const dpr=devicePixelRatio||1;
+  g.fillStyle=css('--map');g.fillRect(0,0,W,H);
+  const R=(r,col)=>{g.fillStyle=col;g.fillRect(X(r[0]),Y(r[1]+r[3]),Math.max(r[2]*s,1),Math.max(r[3]*s,1))};
+  L.floors.forEach(r=>R(r,css('--floor')));L.halls.forEach(r=>R(r,css('--hall')));L.rooms.forEach(r=>R(r,css('--room')));
+  Object.values(L.stations).forEach(r=>R(r,css('--station')));R(L.sanctum,'#f59e0b');Object.values(L.sources).forEach(r=>R(r,css('--serve')));
+  g.fillStyle=css('--wall');for(const r of L.walls)g.fillRect(X(r[0]),Y(r[1]+r[3]),Math.max(r[2]*s,dpr*.8),Math.max(r[3]*s,dpr*.8));
+  g.font=`600 ${12*dpr}px Inter,sans-serif`;g.textAlign='center';
+  for(const [k,[x,y]] of Object.entries(L.labels)){const px=X(x),py=Y(y);if(px<0||px>W||py<0||py>H)continue;const w=g.measureText(k).width+8*dpr;g.fillStyle=css('--card');g.globalAlpha=.85;g.fillRect(px-w/2,py-12*dpr,w,16*dpr);g.globalAlpha=1;g.fillStyle=css('--ink');g.fillText(k,px,py)}
+  return c}
+function dots(){const m=Math.min(1439,Math.floor(t/60)),S=D.series,n=IDX.sample,out={};const put=(k,x,y)=>(out[k]=out[k]||[]).push(x,y);
+  const A=(key,i,def)=>{if(!GM)return def;const tot=S[key][m];if(!tot)return'--adult';const u=hash(i*2654+key.charCodeAt(0)),a=S[key+'_child'][m]/tot,e=S[key+'_old'][m]/tot;return u<a?'--child':u<a+e?'--elderly':'--adult'};   // groups: colour by the age mix of that line
+  // outside line
+  const Hn=S.H[m],sp=Math.min(L.out_row/L.out_abreast,P.Q.len/Math.max(Hn,1));   // packed from its head; squeezed only if longer than the road
+  for(let i=0;i<Hn;i+=n){const r=i/n,[x,y]=at(P.Q,(i-i%L.out_abreast)*sp,((r*5)%8-3.5)/3.5*3.5);put(A('H',i,'--out'),x,y)}
+  // compartments
+  L.rooms.forEach((r,k)=>{const occ=D.rooms[k][m];for(let i=0;i<occ;i+=n){const j=i/n;put(A('C',k*997+i,'--rm'),r[0]+1+(j%6)*(r[2]-2)/5,r[1]+1+Math.floor(j/6)%8*(r[3]-2)/7)}});
+  // darshan lines
+  for(const [arr,pl,col] of [[S.F,P.free,'--line'],[S.P,P.pre,'--linepre']])for(let i=0;i<arr[m];i+=n){const[x,y]=at(pl,i*L.line_row/L.line_abreast,(i%3)-1);put(A(col==='--line'?'F':'P',i,col),x,y)}
+  // counter queues and people being served
+  for(const [id,[pl,k]] of Object.entries(P.sq))for(let i=0;i<S['q'+id][m];i+=n)put(A('H',i,'--queue'),...at(pl,Math.floor(i/k)*.6,k>1?((i%k)-(k-1)/2)/((k-1)/2):0))
+  for(const id of ['1000','1001','1002','1300']){const r=L.stations[id];for(let i=0;i<S['b'+id][m];i+=n)put(A('F',i,'--serve'),r[0]+.5+(r[2]-1)*hash(i*7+id.length),r[1]+.5+(r[3]-1)*hash(i*13+3))}
+  for(let i=0;i<S.b1200[m];i+=Math.max(1,n/5))put(A('F',i,'--serve'),703+2*hash(i),479+2*hash(i+9));
+  // walkers: every walk of 1 in n pilgrims, interpolated along its channel path
+  const G=D.legs;let lo=0,hi=order.length;while(lo<hi){const md=(lo+hi)>>1;G.t0[order[md]]<=t?lo=md+1:hi=md}
+  for(let q=lo-1;q>=0;q--){const i=order[q];if(G.t0[i]<t-maxDur)break;if(G.t1[i]<=t)continue;const pl=D.pls[G.path[i]],f=(t-G.t0[i])/Math.max(1,G.t1[i]-G.t0[i]);if(GM)put(AGEC[G.age[i]],...at(pl,f*pl.len-Math.floor(G.gi[i]/3)*.8,((G.gi[i]%3)-1)*.5));else put(G.pre[i]?'--walkpre':'--walk',...at(pl,f*pl.len,G.lat[i]/8))}
+  return out}
+function draw(){if(!L||!W)return;if(!stat)stat=staticLayer();ctx.drawImage(stat,0,0);if(!D)return;fogDraw();if(EVAC){drawEvac();drawExits();return}
+  const dpr=devicePixelRatio||1,r=Math.max(1.2*dpr,Math.min(3.2*dpr,s*.9));const pts=dots();
+  for(const [col,a] of Object.entries(pts)){ctx.fillStyle=css(col);ctx.beginPath();for(let i=0;i<a.length;i+=2){const x=X(a[i]),y=Y(a[i+1]);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832)}ctx.fill()}drawExits()}
+
+/* ---------- panels ---------- */
+function panels(){grpNow();const m=Math.min(1439,Math.floor(t/60)),S=D.series,sm=D.summary;
+  $('#clock').textContent=EVAC?'T+'+mmss(EVAC.el):hm(t/60);$('#time').value=m;
+  const sumTo=(a)=>{let x=0;for(let i=0;i<=m;i++)x+=a[i];return x};const full=D.rooms.filter(r=>r[m]>=L.room_capacity).length;
+  const K=[['--out','Outside line',fmt(S.H[m])],['--rm',`In compartments (${full}/31 full)`,fmt(S.C[m])],['--line','Free darshan line',fmt(S.F[m])],['--linepre','Pre-registered line',fmt(S.P[m])],
+    ['--walk','Walking',fmt(S.walking[m])],['--serve','Darshans so far today',fmt(sumTo(S.darshans))],['--queue','Arrived so far today',fmt(sumTo(S.arrivals))],['--acc','Free-line wait if you join now',(S.posted_wait_h[m]).toFixed(1)+' h']];
+  $('#kpis').innerHTML=K.map(([c,l,v])=>`<div style="--c:var(${c})"><b>${v}</b><small>${l}</small></div>`).join('');
+  $('#nowh').textContent=`Now · ${sm.dow} ${D.date.slice(8)} Dec, ${hm(t/60)}`;
+  // forecast
+  const o=Math.floor(m/5)*5,f=D.forecast[o],VARS=[['Outside line',0,'H','--out'],['In compartments',1,'C','--rm'],['Free darshan line',2,'F','--line'],['Pre-registered line',3,'P','--linepre']];
+  if(!f){$('#fct').innerHTML='<tr><td colspan="4">No forecast at this time.</td></tr>';$('#fan').innerHTML='';$('#alerts').innerHTML='';return}
+  const z=f.q[5];
+  $('#fct').innerHTML=VARS.map(([l,k,key],i)=>`<tr data-i="${i}" aria-selected="${i===sel}"><td>${l}</td><td>${fmt(S[key][o])}</td><td><b>${fmt(z[k][1])}</b></td><td>${fmt(z[k][0])}–${fmt(z[k][2])}</td></tr>`).join('')+
+    `<tr><td>Darshans in next 30 min</td><td></td><td><b>${fmt(z[4][1])}</b></td><td>${fmt(z[4][0])}–${fmt(z[4][2])}</td></tr><tr><td>Arrivals at outside line</td><td></td><td><b>${fmt(z[5][1])}</b></td><td>${fmt(z[5][0])}–${fmt(z[5][2])}</td></tr>`;
+  fan(o,f,VARS[sel]);
+  $('#fcnote').textContent=`Made at ${hm(o)} from the twin's state${f.synced?`, synced to the ${f.synced.slice(11)} bulletin`:''}: 300 runs of a reduced queue model. The thin line is what the full simulation then did.`;
+  const A=[],Hp=z[0],Cp=z[1],Fp=z[2],hr=(m/60)%24,cl=IDX.config.darshan_closed[0];
+  if(Cp[1]>=L.room_capacity*31-50&&S.C[o]<L.room_capacity*31-50)A.push(['hi','All 31 compartments forecast full within 30 minutes.']);
+  else if(S.C[o]>=L.room_capacity*31-50)A.push(['hi',`All 31 compartments full; outside line ${fmt(S.H[o])} now, ${fmt(Hp[1])} expected (up to ${fmt(Hp[2])}).`]);
+  if(Hp[1]-S.H[o]>800)A.push(['hi',`Outside line growing: +${fmt(Hp[1]-S.H[o])} in 30 minutes. Consider holding entry at the sheds.`]);
+  if(Fp[1]<800&&!(hr>=cl[0]-.5&&hr<cl[1]))A.push(['',`Free darshan line forecast low (${fmt(Fp[1])}): release the next compartment early so counters stay busy.`]);
+  if(S.posted_wait_h[m]>18)A.push(['hi',`Free-line wait above 18 h (${S.posted_wait_h[m].toFixed(1)} h).`]);
+  if(hr>=cl[0]-.5&&hr<cl[1])A.push(['',`Darshan pauses ${hm(cl[0]*60)}–${hm(cl[1]*60)}; lines build until it reopens.`]);
+  if(!A.length)A.push(['ok','No threshold breached in the next 30 minutes.']);
+  $('#alerts').innerHTML=A.map(([c,x])=>`<li class="${c}">${esc(x)}</li>`).join('')}
+function fan(o,f,[l,k,key,col]){const svg=$('#fan'),w=svg.clientWidth||300,h=150,S=D.series[key],from=Math.max(0,o-120),to=o+30,act=[];
+  for(let i=from;i<=Math.min(1439,to);i++)act.push([i,S[i]]);const q=f.q.map((v,j)=>[o+5*(j+1),v[k]]);
+  const ys=[...act.map(a=>a[1]),...q.flatMap(a=>a[1])],y0=Math.min(...ys)*.97,y1=Math.max(...ys)*1.03+1;
+  const px=i=>54+(i-from)/(to-from)*(w-62),py=v=>h-20-(v-y0)/(y1-y0)*(h-32);
+  const band=`M${px(o)},${py(S[o])} `+q.map(a=>`L${px(a[0])},${py(a[1][2])}`).join(' ')+' '+q.slice().reverse().map(a=>`L${px(a[0])},${py(a[1][0])}`).join(' ')+'Z';
+  const past=act.filter(a=>a[0]<=o),fut=act.filter(a=>a[0]>=o);
+  svg.innerHTML=`<text x="54" y="11" font-size="12" fill="${css('--mute')}">${esc(l)} · past 2 h and next 30 min</text>
+   <path d="${band}" fill="var(${col})" opacity=".2"/><path d="M${px(o)},${py(S[o])} ${q.map(a=>`L${px(a[0])},${py(a[1][1])}`).join(' ')}" fill="none" stroke="var(${col})" stroke-width="2.5" stroke-dasharray="6 4"/>
+   <path d="${past.map((a,i)=>(i?'L':'M')+px(a[0])+','+py(a[1])).join(' ')}" fill="none" stroke="var(${col})" stroke-width="2.5"/>
+   ${fut.length>1?`<path d="${fut.map((a,i)=>(i?'L':'M')+px(a[0])+','+py(a[1])).join(' ')}" fill="none" stroke="${css('--ink')}" stroke-width="1" opacity=".7"/>`:''}
+   <line x1="${px(o)}" x2="${px(o)}" y1="14" y2="${h-20}" stroke="${css('--mute')}" stroke-dasharray="2 3"/>
+   <text x="${px(o)}" y="${h-5}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${hm(o)}</text><text x="${w-8}" y="${h-5}" font-size="12" text-anchor="end" fill="${css('--mute')}">+30</text>
+   <text x="50" y="${py(y1)+4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${fmt(y1)}</text><text x="50" y="${py(y0)}" font-size="12" text-anchor="end" fill="${css('--mute')}">${fmt(y0)}</text>`}
+function timeline(){const svg=$('#tl'),w=svg.clientWidth||600,h=190,S=D.series,ser=[['H','--out','Outside line'],['C','--rm','In compartments'],['F','--line','Free darshan line']];
+  const ymax=Math.max(...ser.flatMap(([k])=>S[k]))*1.05+1,px=i=>40+i/1440*(w-48),py=v=>h-22-v/ymax*(h-40);
+  const path=k=>S[k].map((v,i)=>i%5?null:(i?'L':'M')+px(i).toFixed(1)+','+py(v).toFixed(1)).filter(Boolean).join(' ');
+  const bl=(D.bulletins||[]).map(b=>{const mm=+b.time.slice(11,13)*60+ +b.time.slice(14,16);return b.inside!=null?`<path d="M${px(mm)},${py(b.inside)-6}l6,6l-6,6l-6,-6z" fill="var(--rm)" stroke="${css('--card')}"><title>Bulletin ${esc(b.time)}: ${fmt(b.inside)} in compartments, about ${esc(b.outside_comp)} compartments outside, wait ${esc(b.wait_low)}–${esc(b.wait_high)} h</title></path>`:''}).join('');
+  svg.innerHTML=[0,6,12,18,24].map(x=>`<text x="${px(x*60)}" y="${h-6}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${String(x).padStart(2,'0')}:00</text>`).join('')+
+   [0,.5,1].map(f=>`<text x="36" y="${py(f*ymax)+4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${fmt(f*ymax/1000)}k</text><line x1="40" x2="${w-8}" y1="${py(f*ymax)}" y2="${py(f*ymax)}" stroke="${css('--rule')}"/>`).join('')+
+   ser.map(([k,c,l],i)=>`<path d="${path(k)}" fill="none" stroke="var(${c})" stroke-width="2"/><text x="${44+i*140}" y="14" font-size="12" fill="var(${c})" font-weight="600">${l}</text>`).join('')+bl+
+   `<line id="cur" x1="0" x2="0" y1="18" y2="${h-22}" stroke="${css('--ink')}" stroke-width="1.5"/>`;
+  svg.onclick=e=>{const r=svg.getBoundingClientRect();seek(Math.max(0,Math.min(1439,((e.clientX-r.left)-40)/(r.width-48)*1440))*60)}}
+function cursor(){const c=$('#cur');if(!c)return;const w=$('#tl').clientWidth,x=40+t/86400*(w-48);c.setAttribute('x1',x);c.setAttribute('x2',x)}
+function dayPanels(){const sm=D.summary,b0=sm.backlog_start,b1=sm.backlog_end;
+  $('#dayh').textContent=`${sm.dow} ${+D.date.slice(8)} December 2026`;
+  $('#sum').innerHTML=[['Arrived',sm.arrivals],['Turned away (wait too long)',sm.turned_away],['Darshans',sm.darshans],['Tonsures',sm.tonsures],['Median free wait',sm.free_wait_p50_h+' h'],['Median pre-registered wait',sm.prereg_wait_p50_h+' h']].map(([l,v])=>`<div><b>${typeof v=='number'?fmt(v):esc(v)}</b>${l}</div>`).join('');
+  $('#bk').innerHTML=`<span class="h"></span><span class="h">00:00 in</span><span class="h">24:00 out</span>`+[['Outside line','outside'],['In compartments','compartments'],['Free darshan line','free_line'],['Pre-registered line','prereg_line']].map(([l,k])=>`<span>${l}</span><b>${fmt(b0[k])}</b><b>${fmt(b1[k])}</b>`).join('')+
+   `<span>Total waiting</span><b>${fmt(Object.values(b0).reduce((a,b)=>a+b))}</b><b>${fmt(Object.values(b1).reduce((a,b)=>a+b))}</b>`;
+  $('#bknote').textContent=`${fmt(sm.carried_in)} pilgrims who arrived on earlier days were still waiting for darshan at the start of this day. Demand: ${fmt(sm.ttd_pilgrims)} pilgrims (${sm.demand_source}), plus ${Math.round((IDX.config.latent_demand-1)*100)}% who arrive but are not counted.`;
+  timeline()}
+
+/* ---------- emergency gates and evacuation (same cell-transmission model as evacuation.py) ---------- */
+let EVN=null,EVAC=null,TAB='twin',OPT=null,USER=[],HOVER=null,OPTRUN=false;const evOpen=new Set();
+const evSum=a=>{if(a[0]&&a[0].length!=null){let x=0;for(const r of a)x+=evSum(r);return x}let x=0;for(let i=0;i<a.length;i++)x+=a[i];return x};
+const mmss=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.floor(x%60)).padStart(2,'0');
+const PACE=['child','adult','elderly'],PACEL={child:"groups with a child",adult:"adult-only groups",elderly:"groups with an elderly member"};
+function evNearest(x,y){const N=EVN;let bi=-1,bd=Infinity;for(let i=0;i<N.C;i++){const c=N.cells[i],dx=c[2]-c[0],dy=c[3]-c[1];let u=((x-c[0])*dx+(y-c[1])*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const ex=x-(c[0]+u*dx),ey=y-(c[1]+u*dy),d2=ex*ex+ey*ey;if(d2<bd){bd=d2;bi=i}}
+  const lim=N.cells[bi][4]/2+N.params.tol;return bd<=lim*lim?bi:-1}
+function evGates(extra=[]){const out=[],seen=new Set();for(const g of EVN.exits.filter(g=>g.normal||evOpen.has(g.id)).concat(extra))if(!seen.has(g.vert)){seen.add(g.vert);out.push(g)}return out}
+function evRoutes(gs){   // for every open gate k: walking distance from each cell and the next node towards it (a tree per gate), as evacuation.route_all
+  const N=EVN,C=N.C,E=gs.length,ln=N.cells.map(c=>c[5]),Dd=Array.from({length:E},()=>new Float64Array(C).fill(Infinity)),H=Array.from({length:E},(_,k)=>new Int32Array(C).fill(C+k));
+  const less=(d1,u1,d2,u2)=>d1<d2||(d1===d2&&u1<u2);
+  for(let k=0;k<E;k++){const dist=Dd[k],nxt=H[k],done=new Uint8Array(C),hd=[],hi=[];
+    const push=(d,u)=>{hd.push(d);hi.push(u);let q=hd.length-1;while(q>0){const a=(q-1)>>1;if(!less(d,u,hd[a],hi[a]))break;hd[q]=hd[a];hi[q]=hi[a];q=a}hd[q]=d;hi[q]=u};
+    const pop=()=>{const d=hd[0],u=hi[0],ld=hd.pop(),lu=hi.pop(),n=hd.length;if(n){let q=0;for(;;){let c=2*q+1;if(c>=n)break;if(c+1<n&&less(hd[c+1],hi[c+1],hd[c],hi[c]))c++;if(!less(hd[c],hi[c],ld,lu))break;hd[q]=hd[c];hi[q]=hi[c];q=c}hd[q]=ld;hi[q]=lu}return[d,u]};
+    const v0=N.verts[gs[k].vert][2].slice().sort((a,b)=>a-b);for(const v of v0){dist[v]=ln[v]/2}for(const v of v0)push(dist[v],v);
+    while(hd.length){const[d,u]=pop();if(done[u]||d!==dist[u])continue;done[u]=1;for(const v of N.cadj[u])if(!done[v]){const nd=d+(ln[u]+ln[v])/2;if(nd<dist[v]){dist[v]=nd;nxt[v]=u;push(nd,v)}}}}
+  return{Dd,H}}
+function evAssign(gs,Dd,H,own){   // share of each cell's people heading for each gate, as evacuation.assign
+  const N=EVN,C=N.C,E=gs.length,p=N.params,cap=gs.map(g=>p.q_max*g.width),Qc=N.cells.map(c=>p.q_max*c[4]),X=Array.from({length:C},()=>new Float64Array(E));
+  for(let i=0;i<C;i++){let b=0;for(let g=1;g<E;g++)if(Dd[g][i]<Dd[b][i])b=g;X[i][b]=1}
+  const order=Dd.map(d=>Array.from({length:C},(_,i)=>i).sort((a,b)=>{const da=isFinite(d[a])?d[a]:-1,db=isFinite(d[b])?d[b]:-1;return db-da||a-b}));
+  for(let r=0;r<(p.choice_rounds||0);r++){const load=new Float64Array(E),thr=new Float64Array(C);
+    for(let i=0;i<C;i++)for(let g=0;g<E;g++)load[g]+=own[i]*X[i][g];
+    for(let g=0;g<E;g++){const acc=Float64Array.from(own,(o,i)=>o*X[i][g]);for(const i of order[g]){if(!isFinite(Dd[g][i]))break;thr[i]+=acc[i];const j=H[g][i];if(j<C)acc[j]+=acc[i]}}
+    const tc=Float64Array.from(thr,(x,i)=>x/Qc[i]),pm=Array.from({length:E},()=>new Float64Array(C).fill(Infinity));
+    for(let g=0;g<E;g++){const o=order[g];for(let q=o.length-1;q>=0;q--){const i=o[q];if(!isFinite(Dd[g][i]))continue;const j=H[g][i];pm[g][i]=Math.max(tc[i],j<C?pm[g][j]:0)}}
+    for(let i=0;i<C;i++){let b=-1,bc=Infinity;for(let g=0;g<E;g++){const cst=Dd[g][i]/p.speed+Math.max(load[g]/cap[g],pm[g][i]);if(cst<bc){bc=cst;b=g}}
+      for(let g=0;g<E;g++)X[i][g]=X[i][g]+((g===b?1:0)-X[i][g])/(r+2)}}
+  return X}
+function paceMix(S,key,m){const tot=S[key][m];if(!tot)return[0,1,0];const a=S[key+'_pchild'][m]/tot,e=S[key+'_pold'][m]/tot;return[a,1-a-e,e]}
+const shedsCap=()=>{const q=L.outside_queue;return Math.floor(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])/(L.out_row/L.out_abreast))};
+function evInitial(tt,full=false){   // one row of people per node; three (pace of the group: child, adult, elderly) in the groups variant
+  const N=EVN,C=N.C,F=N.feeders,m=Math.min(1439,Math.floor(tt/60)),S=D.series,K=GM?3:1,n=Array.from({length:K},()=>new Float64Array(C+F.length));let off=0;
+  const one=[1],mx=k=>GM?paceMix(S,k,m):one,mH=mx('H'),mF=mx('F'),mP=mx('P'),mC=mx('C');
+  for(let k=0;k<F.length-1;k++)for(let c=0;c<K;c++)n[c][C+k]=(full?L.room_capacity:D.rooms[k][m])*mC[c];for(let c=0;c<K;c++)n[c][C+F.length-1]=S.b1300[m]*mF[c];
+  const add=(x,y,w,mix)=>{const cc=evNearest(x,y);if(cc>=0){for(let c=0;c<K;c++)n[c][cc]+=w*mix[c]}else off+=w};
+  const Hn=full?Math.max(S.H[m],shedsCap()):S.H[m],sp=Math.min(L.out_row/L.out_abreast,P.Q.len/Math.max(Hn,1));   // the outside line packed from its head
+  for(let i=0;i<Hn;i++){const[x,y]=at(P.Q,(i-i%L.out_abreast)*sp,0);add(x,y,1,mH)}
+  for(const [key,pl,mix] of [['F',P.free,mF],['P',P.pre,mP]])for(let i=0;i<S[key][m];i++){const[x,y]=at(pl,i*L.line_row/L.line_abreast,0);add(x,y,1,mix)}
+  const lq=P.sq['1300'];for(let i=0;i<S.q1300[m];i++){const[x,y]=at(lq[0],Math.floor(i/lq[1])*.6,0);add(x,y,1,mF)}
+  if(S.b1200[m])add(704,480,S.b1200[m],mF);
+  const G=D.legs,eye=[[1,0,0],[0,1,0],[0,0,1]];for(let i=0;i<G.t0.length;i++)if(G.t0[i]<=tt&&G.t1[i]>tt){const pl=D.pls[G.path[i]],[x,y]=at(pl,(tt-G.t0[i])/Math.max(1,G.t1[i]-G.t0[i])*pl.len,0);add(x,y,IDX.sample,GM?eye[G.pace[i]]:one)}
+  return{n,off}}
+function evState(n,extra){   // a run of the model from state n (one row per pace class), with the open fixed gates + extra gates
+  const N=EVN,C=N.C,F=N.feeders,p=N.params,K=n.length,wb=p.q_max/(p.rho_jam-p.q_max/p.speed);
+  const V={el:0,K,sp:K>1?p.pace:[1],n,n0:evSum(n),extra,hist:[[0,evSum(n),...n.map(evSum)]],marks:{},done:null,saved:{},
+    fwd:Float64Array.from(N.cells,c=>p.speed*p.dt/c[5]),Qc:Float64Array.from(N.cells,c=>p.q_max*c[4]*p.dt),Ncap:Float64Array.from(N.cells,c=>p.rho_jam*c[4]*c[5]),back:Float64Array.from(N.cells,c=>wb*p.dt/c[5]),
+    Qf:Float64Array.from(F,f=>p.q_max*f[1]*p.dt),fc:F.map(f=>f[0])};
+  evGatesInto(V);return V}
+function evGatesInto(V){   // (re)build everything that depends on which gates are open: routes, the choice of gate, who is heading where
+  const N=EVN,C=N.C,p=N.params,K=V.K,NN=V.n[0].length,NF=NN-C,fc=V.fc;
+  if(V.gs)V.gs.forEach((g,e)=>{V.saved[g.id]=(V.saved[g.id]||0)+V.outk.reduce((a,o)=>a+o[e],0)});
+  V.gs=evGates(V.extra);const gs=V.gs,E=gs.length;V.Qe=Float64Array.from(gs,g=>p.q_max*g.width*p.dt);V.outk=Array.from({length:K},()=>new Float64Array(E));
+  const{Dd,H}=evRoutes(gs),tot=new Float64Array(NN);for(const r of V.n)for(let i=0;i<NN;i++)tot[i]+=r[i];
+  const fown=new Float64Array(C);for(let k=0;k<NF;k++)fown[fc[k]]+=tot[C+k];const own=Float64Array.from({length:C},(_,i)=>tot[i]+fown[i]);
+  const X=evAssign(gs,Dd,H,own);V.H=H;V.X=X;
+  V.m=Array.from({length:K},(_,k)=>Array.from({length:E},(_,g)=>{const a=new Float64Array(NN);for(let i=0;i<C;i++)a[i]=V.n[k][i]*X[i][g];for(let q=0;q<NF;q++)a[C+q]=V.n[k][C+q]*X[fc[q]][g];return a}));
+  // directed edges between cells used by any gate's tree, in (from, to) order as numpy's unique
+  const pr=[];for(let i=0;i<C;i++)for(let g=0;g<E;g++)if(H[g][i]<C)pr.push([i,H[g][i]]);pr.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const ed=[],key=new Map();for(const[a,b]of pr){const k=a*C+b;if(!key.has(k)){key.set(k,ed.length);ed.push([a,b])}}
+  V.EI=Array.from({length:E},(_,g)=>Int32Array.from({length:C},(_,i)=>H[g][i]<C?key.get(i*C+H[g][i]):-1));
+  V.rev=Int32Array.from(ed,([a,b])=>key.has(b*C+a)?key.get(b*C+a):-1);V.dst=Int32Array.from(ed,e=>e[1]);V.NE=ed.length}
+function evStep(V){const C=EVN.C,gs=V.gs,E=gs.length,K=V.K,NN=V.n[0].length,NF=NN-C,fc=V.fc,m_=V.m,sp=V.sp,H=V.H,EI=V.EI;
+  const S=Array.from({length:K},()=>Array.from({length:E},()=>new Float64Array(C))),tc=new Float64Array(C);
+  for(let k=0;k<K;k++)for(let g=0;g<E;g++){const a=m_[k][g],s=S[k][g];for(let i=0;i<C;i++){const r=a[i]*V.fwd[i]*sp[k];s[i]=r;tc[i]+=r}}
+  for(let i=0;i<C;i++)if(tc[i]>V.Qc[i]){const sc=V.Qc[i]/tc[i];for(let k=0;k<K;k++)for(let g=0;g<E;g++)S[k][g][i]*=sc}
+  const Sf=Array.from({length:K},()=>Array.from({length:E},()=>new Float64Array(NF)));
+  for(let q=0;q<NF;q++){let nt=0,ws=0;for(let k=0;k<K;k++)for(let g=0;g<E;g++){const x=m_[k][g][C+q];nt+=x;ws+=x*sp[k]}const St=Math.min(nt,V.Qf[q]);
+    for(let k=0;k<K;k++)for(let g=0;g<E;g++){const x=m_[k][g][C+q];Sf[k][g][q]=ws>0?Math.min(x,x*sp[k]*(St/ws)):0}}
+  const Sg=Array.from({length:E},()=>new Float64Array(C));for(let k=0;k<K;k++)for(let g=0;g<E;g++)for(let i=0;i<C;i++)Sg[g][i]+=S[k][g][i];
+  const fe=new Float64Array(V.NE);for(let i=0;i<C;i++)for(let g=0;g<E;g++){const e=EI[g][i];if(e>=0)fe[e]+=Sg[g][i]}
+  const mm=Float64Array.from(fe,(x,e)=>V.rev[e]>=0?Math.min(x,fe[V.rev[e]]):0);   // people walking past each other need no free space
+  const Dn=new Float64Array(C),Df=new Float64Array(C);for(let e=0;e<V.NE;e++)Dn[V.dst[e]]+=fe[e]-mm[e];
+  for(let q=0;q<NF;q++){let x=0;for(let k=0;k<K;k++)for(let g=0;g<E;g++)x+=Sf[k][g][q];Df[fc[q]]+=x}
+  const rc=new Float64Array(C);for(let i=0;i<C;i++){const d=Dn[i]+Df[i];let occ=0;for(let k=0;k<K;k++)for(let g=0;g<E;g++)occ+=m_[k][g][i];const R=Math.max(0,Math.min(V.Qc[i],(V.Ncap[i]-occ)*V.back[i]));rc[i]=d>R?R/d:1}
+  const DG=new Float64Array(E);for(let i=0;i<C;i++)for(let g=0;g<E;g++)if(H[g][i]>=C)DG[g]+=Sg[g][i];const rg=Float64Array.from(DG,(d,g)=>d>V.Qe[g]?V.Qe[g]/d:1);
+  const fac=Float64Array.from(fe,(x,e)=>x>0?(mm[e]+(x-mm[e])*rc[V.dst[e]])/x:1);
+  for(let k=0;k<K;k++)for(let g=0;g<E;g++){const a=m_[k][g],s=S[k][g],sf=Sf[k][g],into=new Float64Array(C),intf=new Float64Array(C),Hg=H[g],Eg=EI[g];let out=0;
+    for(let i=0;i<C;i++){const f=s[i]*(Eg[i]>=0?fac[Eg[i]]:rg[g]);a[i]-=f;if(Hg[i]<C)into[Hg[i]]+=f;else out+=f}
+    for(let q=0;q<NF;q++){const f=sf[q]*rc[fc[q]];a[C+q]-=f;intf[fc[q]]+=f}
+    for(let i=0;i<C;i++)a[i]+=into[i]+intf[i];V.outk[k][g]+=out}
+  for(let k=0;k<K;k++){const r=V.n[k];r.fill(0);for(let g=0;g<E;g++){const a=m_[k][g];for(let i=0;i<NN;i++)r[i]+=a[i]}}}
+function evAdvance(V,sec,live){const p=EVN.params,goal=V.el+sec;
+  while(V.done==null&&V.el+1e-9<goal){if(V.el>=p.response_s)evStep(V);V.el+=p.dt;const left=evSum(V.n);
+    for(const q of [50,90,95])if(V.marks[q]==null&&left<=V.n0*(1-q/100))V.marks[q]=V.el;
+    if(Math.round(V.el)%p.record_s===0||left<.5)V.hist.push([V.el,left,...V.n.map(evSum)]);
+    if(left<.5||V.el>=p.max_s){if(V.hist[V.hist.length-1][0]!==V.el)V.hist.push([V.el,left,...V.n.map(evSum)]);V.done=V.el;if(live)setPlay(false)}}}
+const evOut=(V,id)=>{const e=V.gs.findIndex(g=>g.id===id);return(V.saved[id]||0)+(e<0?0:V.outk.reduce((a,o)=>a+o[e],0))};
+function evMetrics(V){const h=V.hist,n0=V.n0;let a=0;for(let i=1;i<h.length;i++)a+=(h[i][1]+h[i-1][1])/2*(h[i][0]-h[i-1][0]);
+  const ct=(f)=>{const lim=n0*(1-f)+(f===1?.5:0);const r=h.find(x=>x[1]<=lim);return r?r[0]/60:NaN};return{mean:a/Math.max(n0,1)/60,p95:ct(.95),all:ct(1)}}
+function evRun(n,extra){const V=evState(n.map(r=>Float64Array.from(r)),extra);evAdvance(V,EVN.params.max_s+10,false);return V}
+
+/* ---------- live evacuation on the map ---------- */
+function frozenDots(){const pts=dots(),out={},lr=L.stations['1300'],inR=(x,y,r)=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
+  for(const [col,a] of Object.entries(pts)){if(col==='--rm')continue;const keep=[];for(let i=0;i<a.length;i+=2){const x=a[i],y=a[i+1];
+    if(inR(x,y,lr)||L.rooms.some(r=>inR(x,y,r)))continue;if(evNearest(x,y)<0)keep.push(x,y)}out[col]=keep}
+  return out}
+function evDots(V){const N=EVN,C=N.C,K=V.K,smp=IDX.sample,out={},cols=K>1?PACE.map(a=>'--'+a):['--evac'];cols.forEach(c=>out[c]=[]);
+  const tot=node=>{let x=0;for(let c=0;c<K;c++)x+=V.n[c][node];return x};
+  const pick=(node,j)=>{if(K===1)return 0;let u=hash(node*131+j)*tot(node);for(let c=0;c<K;c++){u-=V.n[c][node];if(u<0)return c}return K-1};
+  for(let i=0;i<C;i++){const k=Math.round(tot(i)/smp);if(!k)continue;const c=N.cells[i],dx=c[2]-c[0],dy=c[3]-c[1],l=Math.hypot(dx,dy)||1;
+    for(let j=0;j<k;j++){const f=hash(i*7919+j),g=(hash(i*104729+j*31+7)-.5)*c[4]*.8;out[cols[pick(i,j)]].push(c[0]+dx*f-dy/l*g,c[1]+dy*f+dx/l*g)}}
+  L.rooms.forEach((r,k)=>{const occ=Math.round(tot(C+k));for(let i=0;i<occ;i+=smp){const j=i/smp;out[cols[pick(C+k,j)]].push(r[0]+1+(j%6)*(r[2]-2)/5,r[1]+1+Math.floor(j/6)%8*(r[3]-2)/7)}});
+  const lr=L.stations['1300'],nl=V.n[0].length-1,kl=Math.round(tot(nl)/smp);for(let j=0;j<kl;j++)out[cols[pick(nl,j)]].push(lr[0]+.5+(lr[2]-1)*hash(j*3+1),lr[1]+.5+(lr[3]-1)*hash(j*5+2));
+  return out}
+function gateMark(g,col,lab,dpr){const ax=X(g.x),ay=Y(g.y),[dx,dy]=g.out,len=Math.max(14*dpr,Math.min(36*dpr,16*s)),bx=ax+dx*len,by=ay-dy*len,h=6*dpr;
+  if(g.door){const r=g.door;ctx.fillStyle=col;ctx.fillRect(X(r[0]),Y(r[1]+r[3]),Math.max(r[2]*s,2*dpr),Math.max(r[3]*s,2*dpr))}
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2*dpr;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx+dx*h,by-dy*h);ctx.lineTo(bx-dy*h*.6,by-dx*h*.6);ctx.lineTo(bx+dy*h*.6,by+dx*h*.6);ctx.fill();
+  const tw=ctx.measureText(lab).width+10*dpr,th=18*dpr,cx=bx+dx*(h+tw/2+2*dpr),cy=by-dy*(h+th/2+2*dpr);
+  ctx.beginPath();ctx.roundRect(cx-tw/2,cy-th/2,tw,th,4*dpr);ctx.fill();ctx.lineWidth=1.5*dpr;ctx.strokeStyle=css('--card');ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(lab,cx,cy+.5*dpr)}
+function drawExits(){if(!EVN)return;const dpr=devicePixelRatio||1,ok=css('--exit'),no=css('--mute'),V=EVAC;ctx.font=`700 ${11*dpr}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  EVN.exits.forEach(g=>{const open=g.normal||evOpen.has(g.id);
+    if(!open){if(g.door){const r=g.door,[dx,dy]=g.out,q=dx?[dx>0?r[0]:r[0]+r[2]-.5,r[1],.5,r[3]]:[r[0],dy>0?r[1]:r[1]+r[3]-.5,r[2],.5];   // a gate that is not ticked is not on the map: its door is drawn shut
+      ctx.fillStyle=css('--map');ctx.fillRect(X(r[0]),Y(r[1]+r[3]),r[2]*s,r[3]*s);ctx.fillStyle=css('--floor');ctx.fillRect(X(q[0]),Y(q[1]+q[3]),q[2]*s,q[3]*s);
+      ctx.fillStyle=css('--wall');ctx.fillRect(X(q[0]),Y(q[1]+q[3]),Math.max(q[2]*s,dpr*.8),Math.max(q[3]*s,dpr*.8))}return}
+    if(g.normal&&!V)return;if(TAB==='opt'&&OPT&&g.kind==='opt'&&!V)return;   // the optimiser's new result replaces the saved A/B gates on its tab
+    const col=g.kind==='opt'?'#6a4ce2':ok;
+    const o=V?evOut(V,g.id):0,lab=g.normal?`${g.id==='G'?'Entry gate':'Exit'} · ${fmt(o)}`:V?`${g.id} · ${fmt(o)}`:g.id;gateMark(g,col,lab,dpr)});
+  const extra=V?V.extra:TAB==='opt'&&OPT?OPT.gates:TAB==='place'?USER:[];
+  extra.forEach(g=>gateMark(g,g.seg==='A'?'#6a4ce2':g.seg==='B'?'#f47230':'#db2777',V?`${g.label} · ${fmt(evOut(V,g.id))}`:g.label,dpr));
+  if(TAB==='place'&&HOVER){ctx.strokeStyle='#db2777';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(X(HOVER.x),Y(HOVER.y),7*dpr,0,6.2832);ctx.stroke()}
+  ctx.textBaseline='alphabetic'}
+function drawEvac(){const dpr=devicePixelRatio||1,r=Math.max(1.2*dpr,Math.min(3.2*dpr,s*.9)),blob=(a,col)=>{ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<a.length;i+=2){const x=X(a[i]),y=Y(a[i+1]);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832)}ctx.fill()};
+  ctx.globalAlpha=.25;for(const [col,a] of Object.entries(EVAC.frozen))blob(a,css(col));ctx.globalAlpha=1;for(const [col,a] of Object.entries(evDots(EVAC)))blob(a,css(col))}
+function exitList(){if(!EVN)return;const fx=EVN.exits.filter(x=>!x.normal),k=fx.filter(x=>evOpen.has(x.id)).length,V=EVAC;
+  $('#exitcount').textContent=`· ${k} of ${fx.length} open`;
+  $('#exitnote').textContent=`${k} of ${fx.length} emergency gates open: E1–E5 placed by hand, A1–A3 and B1–B2 from the gate optimiser. Tick the ones that are working; you can change them during an evacuation. In an evacuation people spread over all open gates: each picks the gate with the shortest walk plus the wait there, so a gate further on also takes people when the nearer one is busy. The normal exit and the sheds entry gate are always open.`;
+  const row=(g,dis)=>`<label class="${g.normal||evOpen.has(g.id)||dis?'':'off'}"><input type="checkbox" data-id="${esc(g.id)}" ${g.normal||evOpen.has(g.id)||dis?'checked':''} ${g.normal||dis?'disabled':''}><b class="id"${g.kind==='opt'?' style="color:#6a4ce2"':''}>${g.normal?(g.id==='G'?'Entry':'Exit'):esc(g.label||g.id)}</b><span>${esc(g.name)}<small>${g.normal?'always open':esc(g.width+' m door · '+(g.why||g.where||''))}</small></span><span class="cnt" data-g="${esc(g.id)}">${V?fmt(evOut(V,g.id)):''}</span></label>`;
+  $('#exitlist').innerHTML=EVN.exits.map(g=>row(g,false)).join('')+(V?V.extra.map(g=>row(Object.assign({name:g.name||'Your gate'},g),true)).join(''):'')}
+function evPanels(){if(!EVAC)return;const V=EVAC,left=evSum(V.n),p=EVN.params;
+  $('#clock').textContent='T+'+mmss(V.el);
+  document.querySelectorAll('#exitlist .cnt').forEach(c=>c.textContent=fmt(evOut(V,c.dataset.g)));
+  const mk=q=>V.marks[q]!=null?mmss(V.marks[q]):'–';
+  const byPace=V.K>1?`<p class="note" style="margin:2px 0">Still inside: ${PACE.map((a,c)=>`<span style="color:var(--${a});font-weight:700">●</span> ${PACEL[a]} ${fmt(evSum(V.n[c]))}`).join(' · ')}. A group moves at its slowest member's pace.</p>`:'';
+  $('#evstat').innerHTML=`<p style="margin:8px 0 4px"><b>${fmt(left)}</b> still inside the route, ${fmt(V.n0-left)} out (${fmt(V.n0)} inside when the alarm sounded at ${hm(V.t0/60)}${V.full?', design case':''}).</p>`+byPace+
+    `<p class="note" style="margin:0">Half out ${mk(50)} · 90 % ${mk(90)} · 95 % ${mk(95)} · everyone ${V.done!=null?mmss(V.done):'–'} (min:s after the alarm). Entry is closed: the outside line on the North road and the road queues (faded) are not inside the route${V.off?`; ${fmt(V.off)} on open roads are not counted`:''}.${p.response_s?` Nobody moves for the first ${p.response_s} s.`:''}</p>`;
+  const svg=$('#evchart'),w=svg.clientWidth||300,h=150,T=Math.max(600,(V.done||V.el)*1.05),px=x=>44+x/T*(w-52),py=v=>h-22-v/Math.max(1,V.n0)*(h-36),pts=V.hist.concat([[V.el,left,...V.n.map(evSum)]]);
+  const path=k=>pts.map((a,i)=>(i?'L':'M')+px(a[0]).toFixed(1)+','+py(a[k]).toFixed(1)).join(' ');
+  svg.innerHTML=`<text x="44" y="11" font-size="12" fill="${css('--mute')}">Pilgrims still inside the route${V.K>1?' (thin: by pace of the group)':''}</text>`+[0,.5,1].map(f=>`<line x1="44" x2="${w-8}" y1="${py(f*V.n0)}" y2="${py(f*V.n0)}" stroke="${css('--rule')}"/><text x="40" y="${py(f*V.n0)+4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${fmt(f*V.n0/1000)}k</text>`).join('')+
+    [0,.5,1].map(f=>`<text x="${px(f*T)}" y="${h-6}" font-size="12" text-anchor="${f?f<1?'middle':'end':'start'}" fill="${css('--mute')}">${Math.round(f*T/60)} min</text>`).join('')+
+    (V.K>1?PACE.map((a,c)=>`<path d="${path(2+c)}" fill="none" stroke="var(--${a})" stroke-width="1.5"/>`).join(''):'')+
+    `<path d="${path(1)}" fill="none" stroke="var(--evac)" stroke-width="2"/><circle cx="${px(V.el)}" cy="${py(left)}" r="4" fill="var(--evac)"/>`}
+function evStart(extra=[],full=false){if(!EVN||!D)return;if(EVAC)evEnd();const {n,off}=evInitial(t,full);
+  EVAC=evState(n,extra);Object.assign(EVAC,{t0:t,off,full,frozen:frozenDots()});setTab('twin');
+  $('#evac').textContent='■ End evacuation';$('#evac').setAttribute('aria-pressed','true');$('#evcard').hidden=false;
+  $('#key').innerHTML=(EVAC.K>1?PACE.map(a=>`<span style="--c:var(--${a})">Evacuating: ${PACEL[a]}</span>`).join(''):`<span style="--c:var(--evac)">Evacuating (inside the route)</span>`)+`<span style="--c:var(--exit)">Open gate</span><span style="--c:var(--mute)">Closed gate</span><span style="--c:var(--out);opacity:.4">Outside the route, entry closed</span>`+(GM?fogKey():'');
+  $('#speed').value='1';exitList();evPanels();draw();setPlay(true)}
+function evEnd(){if(!EVAC)return;EVAC=null;$('#evac').textContent='⚠ Start evacuation';$('#evac').setAttribute('aria-pressed','false');$('#evcard').hidden=true;$('#evstat').innerHTML='';
+  setKey();setPlay(false);exitList();panels();draw();cursor()}
+function evSetup(){EVN=L.evacuation||null;if(!EVN)return;EVN.C=EVN.cells.length;EVN.exits.forEach(x=>{if(!x.normal)evOpen.add(x.id)});
+  $('#exitcard').hidden=false;$('#evac').hidden=false;$('#tabs').hidden=false;exitList();
+  const changed=()=>{if(EVAC)evGatesInto(EVAC);exitList();if(EVAC)evPanels();draw()};
+  $('#exitlist').onchange=e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?evOpen.add(id):evOpen.delete(id);changed()};
+  document.querySelector('#exitcard .exbtn').onclick=e=>{const b=e.target.closest('button');if(!b)return;EVN.exits.forEach(x=>{if(!x.normal)b.dataset.set==='all'?evOpen.add(x.id):b.dataset.set==='none'?evOpen.delete(x.id):(x.kind==='E'?evOpen.add(x.id):evOpen.delete(x.id))});changed()};
+  $('#evac').onclick=()=>EVAC?evEnd():evStart();optSetup();placeSetup()}
+
+/* ---------- tabs ---------- */
+function setTab(k){TAB=k;document.querySelectorAll('#tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
+  document.querySelectorAll('[data-pane]').forEach(el=>el.hidden=!el.dataset.pane.split(' ').includes(k));cv.style.cursor=k==='place'?'crosshair':'';HOVER=null;draw()}
+
+/* ---------- gate optimiser (same search as optimise_gates.py) ---------- */
+function busiestMinute(){const S=D.series,cap=shedsCap();let bm=0,bz=-1;for(let m=0;m<1440;m++){const z=S.C[m]+Math.min(S.H[m],cap)+S.F[m]+S.P[m]+S.q1300[m]+S.b1300[m]+S.b1200[m];if(z>bz){bz=z;bm=m}}return bm}
+async function optimise(){if(OPTRUN||!D)return;OPTRUN=true;$('#optrun').disabled=true;const nn=id=>Math.max(0,Math.min(30,Math.round(+$(id).value||0))),cfg={state:$('#optstate').value,obj:$('#optobj').value,a:nn('#opta'),b:nn('#optb'),sp:+$('#optsp').value};
+  const base=EVN.exits.filter(g=>g.kind==='E'&&evOpen.has(g.id)).map(g=>g.id),baseG=EVN.exits.filter(g=>base.includes(g.id));
+  const save=new Set(evOpen);evOpen.clear();base.forEach(id=>evOpen.add(id));   // optimise from the ticked E gates only
+  const tt=cfg.state==='twin'?t:busiestMinute()*60,{n}=evInitial(tt,cfg.state==='design'),memo=new Map(),log=[];let runs=0,t0=performance.now(),lastUI=0;
+  const run=async extra=>{const key=extra.map(c=>c.id).sort().join(' ');if(!memo.has(key)){const V=evRun(n,extra);memo.set(key,Object.assign(evMetrics(V),{V}));runs++;
+      if(performance.now()-lastUI>120){lastUI=performance.now();$('#optprog').value=Math.min(runs/cfg.est,1);$('#optlog').textContent=log.concat([`${runs} evacuations run…`]).join('\n');await new Promise(r=>setTimeout(r))}}return memo.get(key)};
+  const score=async ex=>{const m=await run(ex);return[m[cfg.obj],m.mean]},lt=(x,y)=>x[0]<y[0]||(x[0]===y[0]&&x[1]<y[1]);
+  const ok=(c,fixed,same)=>fixed.concat(same,baseG).every(o=>Math.hypot(c.x-o.x,c.y-o.y)>=cfg.sp);
+  const best=async(cs,fixed,others)=>{let b=null,bs=null;for(const c of cs){if(!ok(c,fixed,others))continue;const sc=await score(fixed.concat(others,[c]));if(!b||lt(sc,bs)){b=c;bs=sc}}return[b,bs]};
+  async function place(fixed,cands,k,label){let ch=[];const per=[];
+    for(let i=0;i<k;i++){const[b,bs]=await best(cands,fixed,ch);if(!b){log.push(`${label}${i+1}: no candidate position left at least ${cfg.sp} m from the other gates; stopping at ${ch.length}`);break}
+      if(!lt(bs,await score(fixed.concat(ch)))){log.push(`${label}${i+1}: no position improves on ${ch.length} gate(s); stopping`);break}ch.push(b);
+      let imp=true;while(imp&&ch.length>1){imp=false;for(let j=0;j<ch.length;j++){const others=ch.slice(0,j).concat(ch.slice(j+1)),[bb,bbs]=await best(cands,fixed,others);
+        if(bb&&bb.id!==ch[j].id&&lt(bbs,await score(fixed.concat(ch)))){ch=others.slice(0,j).concat([bb],others.slice(j));imp=true}}}
+      const m=await run(fixed.concat(ch));per.push([ch.slice(),m]);log.push(`${label}${i+1}: ${ch.map(c=>`${c.where} (${Math.round(c.x)}, ${Math.round(c.y)})`).join('; ')} → mean ${m.mean.toFixed(1)}, 95 % ${m.p95.toFixed(1)}, all ${m.all.toFixed(1)} min`)}
+    return[ch,per]}
+  cfg.est=Math.max(1,(cfg.a+cfg.b)*90);const m0=await run([]);log.push(`Start: ${fmt(evSum(n))} inside at ${hm(tt/60)}${cfg.state==='design'?' (sheds and compartments full)':''}; base ${base.join(', ')||'none'}: mean ${m0.mean.toFixed(1)}, all out ${m0.all.toFixed(1)} min`);
+  const[A,perA]=await place([],EVN.candidates.A,cfg.a,'A'),[B,perB]=await place(A,EVN.candidates.B,cfg.b,'B');
+  evOpen.clear();save.forEach(id=>evOpen.add(id));
+  const gates=A.map((c,i)=>Object.assign({},c,{id:'oA'+(i+1),label:'A'+(i+1),seg:'A',name:'Optimiser gate A'+(i+1)})).concat(B.map((c,i)=>Object.assign({},c,{id:'oB'+(i+1),label:'B'+(i+1),seg:'B',name:'Optimiser gate B'+(i+1)})));
+  const rows=[['Base',m0]].concat(perA.map(([g,m],i)=>[`+ A1${i?'–A'+(i+1):''}`,m]),perB.map(([g,m],i)=>[`+ A + B1${i?'–B'+(i+1):''}`,m]));
+  OPT={gates,base,tt,full:cfg.state==='design',rows,runs};OPTRUN=false;$('#optrun').disabled=false;$('#optprog').value=1;
+  $('#optlog').textContent=log.concat([`${runs} evacuations in ${((performance.now()-t0)/1000).toFixed(0)} s.`]).join('\n');optResult();draw()}
+function optResult(){if(!OPT){$('#optres').innerHTML='';return}
+  $('#optres').innerHTML=`<table class="gtab"><thead><tr><th>Gates</th><th>Mean</th><th>95 % out</th><th>All out</th></tr></thead><tbody>${OPT.rows.map(([l,m])=>`<tr><td>${esc(l)}</td><td>${m.mean.toFixed(1)}</td><td>${m.p95.toFixed(1)}</td><td>${m.all.toFixed(1)}</td></tr>`).join('')}</tbody></table>
+   <p class="note">Minutes after the alarm. ${OPT.gates.map(g=>`<b>${g.label}</b> ${esc(g.where)} (${Math.round(g.x)}, ${Math.round(g.y)})`).join(' · ')||'No gate helps here.'}</p>
+   <div class="exbtn"><button id="optgo">Evacuate with these gates</button></div>`;
+  $('#optgo').onclick=()=>{t=OPT.tt;const save=new Set(evOpen);evOpen.clear();OPT.base.forEach(id=>evOpen.add(id));exitList();evStart(OPT.gates,OPT.full)}}
+function optSetup(){$('#optrun').onclick=optimise}
+
+/* ---------- place your own gates (in progress) ---------- */
+function snap(wx,wy){let bv=-1,bd=400;EVN.verts.forEach((v,i)=>{if(!v[2].length)return;const d=(v[0]-wx)**2+(v[1]-wy)**2;if(d<bd){bd=d;bv=i}});if(bv<0)return null;
+  const[x,y,cs]=EVN.verts[bv],c=EVN.cells[cs[0]],l=Math.hypot(c[2]-c[0],c[3]-c[1])||1,ux=(c[2]-c[0])/l,uy=(c[3]-c[1])/l;let nx=-uy,ny=ux;if((wx-x)*nx+(wy-y)*ny<0){nx=-nx;ny=-ny}
+  nx=Math.round(nx);ny=Math.round(ny);const cw=Math.max(...cs.map(i=>EVN.cells[i][4])),gw=+$('#plw').value;
+  const door=nx?[x+nx*cw/2-1.5,y-gw/2,3,gw]:[x-gw/2,y+ny*cw/2-1.5,gw,3];return{vert:bv,x,y,width:gw,out:[nx,ny],door,where:'your gate'}}
+function worldAt(e){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;return[((e.clientX-r.left)*dpr-ox)/s,(oy-(e.clientY-r.top)*dpr)/s]}
+function placeList(){$('#plist').innerHTML=USER.length?USER.map((g,i)=>`<li>${esc(g.label)} at (${Math.round(g.x)}, ${Math.round(g.y)}), ${g.width} m <button data-i="${i}" aria-label="Remove ${esc(g.label)}">✕</button></li>`).join(''):'<li class="note">No gates yet: click on a corridor, the sheds or the temple lanes.</li>'}
+function placeSetup(){placeList();
+  $('#plist').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){USER.splice(+b.dataset.i,1);USER.forEach((g,i)=>{g.id='u'+(i+1);g.label='U'+(i+1)});placeList();draw()}};
+  $('#plclear').onclick=()=>{USER=[];placeList();draw()};
+  $('#plgo').onclick=()=>{if(USER.length)evStart(USER.slice(),$('#plstate').value==='design')};
+  $('#plcmp').onclick=()=>{if(!D)return;const full=$('#plstate').value==='design',{n}=evInitial(full?busiestMinute()*60:t,full),a=evMetrics(evRun(n,[])),b=evMetrics(evRun(n,USER.slice()));
+    $('#plres').innerHTML=`<table class="gtab"><thead><tr><th></th><th>Mean</th><th>95 % out</th><th>All out</th></tr></thead><tbody><tr><td>Ticked gates only</td><td>${a.mean.toFixed(1)}</td><td>${a.p95.toFixed(1)}</td><td>${a.all.toFixed(1)}</td></tr><tr><td>+ your ${USER.length} gate(s)</td><td>${b.mean.toFixed(1)}</td><td>${b.p95.toFixed(1)}</td><td>${b.all.toFixed(1)}</td></tr></tbody></table><p class="note">Minutes after the alarm, ${full?'design case at the busiest minute':'from the moment on screen'}.</p>`}}
+function placeClick(e){if(TAB!=='place'||!EVN)return;const[wx,wy]=worldAt(e),g=snap(wx,wy);if(!g)return;const k=USER.findIndex(u=>u.vert===g.vert);if(k>=0)USER.splice(k,1);
+  USER.push(Object.assign(g,{id:'u'+(USER.length+1),label:'U'+(USER.length+1),name:'Your gate'}));USER.forEach((u,i)=>{u.id='u'+(i+1);u.label='U'+(i+1)});placeList();draw()}
+function placeHover(e){if(TAB!=='place'||!EVN)return;const[wx,wy]=worldAt(e);HOVER=snap(wx,wy);draw()}
+
+/* ---------- density fog (groups mode): persons per m2 over the walkable floor, Fruin level of service ---------- */
+const LOS=[[0.83,'A','#1a9850'],[1.11,'B','#91cf60'],[1.54,'C','#d9ef8b'],[3.57,'D','#fee08b'],[5.26,'E','#fc8d59'],[1e9,'F','#d73027']];
+const FOG={on:true,r:2,img:null,key:null,at:0};
+function fogKey(){return `<span class="fogkey"><label><input type="checkbox" id="fogon" ${FOG.on?'checked':''}> Density fog</label> ${LOS.map(([v,g,c],i)=>`<span style="--c:${c}">${g} ${i?(i<5?`${LOS[i-1][0]}–${v}`:`>${LOS[4][0]}`):`<${v}`}</span>`).join('')} persons/m², Fruin LOS</span>`}
+function fogFloor(){const[Wb,Hb]=L.bounds,r=FOG.r,nx=Math.ceil(Wb/r),ny=Math.ceil(Hb/r),fl=new Float32Array(nx*ny);
+  const R=q=>{const x0=Math.max(0,Math.floor(q[0]/r)),x1=Math.min(nx-1,Math.floor((q[0]+q[2])/r)),y0=Math.max(0,Math.floor((Hb-q[1]-q[3])/r)),y1=Math.min(ny-1,Math.floor((Hb-q[1])/r));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)fl[y*nx+x]=1};
+  L.floors.forEach(R);L.rooms.forEach(R);Object.values(L.stations).forEach(R);FOG.nx=nx;FOG.ny=ny;FOG.Hb=Hb;FOG.Wb=Wb;FOG.fl=blur(fl.slice(),nx,ny,3)}
+function blur(a,nx,ny,rad){const tmp=new Float32Array(a.length);for(let pass=0;pass<2;pass++){
+  for(let y=0;y<ny;y++){let acc=0;const o=y*nx;for(let x=-rad;x<nx;x++){if(x+rad<nx)acc+=a[o+x+rad];if(x-rad-1>=0)acc-=a[o+x-rad-1];if(x>=0)tmp[o+x]=acc/(2*rad+1)}}
+  for(let x=0;x<nx;x++){let acc=0;for(let y=-rad;y<ny;y++){if(y+rad<ny)acc+=tmp[(y+rad)*nx+x];if(y-rad-1>=0)acc-=tmp[(y-rad-1)*nx+x];if(y>=0)a[y*nx+x]=acc/(2*rad+1)}}}return a}
+function fogPeople(){const r=FOG.r,nx=FOG.nx,ny=FOG.ny,Hb=FOG.Hb,P_=new Float32Array(nx*ny);
+  const pt=(x,y,w)=>{const cx=Math.floor(x/r),cy=Math.floor((Hb-y)/r);if(cx>=0&&cx<nx&&cy>=0&&cy<ny)P_[cy*nx+cx]+=w};
+  const rect=(q,w)=>{const x0=Math.max(0,Math.floor(q[0]/r)),x1=Math.min(nx-1,Math.floor((q[0]+q[2])/r)),y0=Math.max(0,Math.floor((Hb-q[1]-q[3])/r)),y1=Math.min(ny-1,Math.floor((Hb-q[1])/r)),k=(x1-x0+1)*(y1-y0+1);if(k>0)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)P_[y*nx+x]+=w/k};
+  if(EVAC){const V=EVAC,C=EVN.C,tot=i=>{let x=0;for(let c=0;c<V.K;c++)x+=V.n[c][i];return x};
+    for(let i=0;i<C;i++){const w=tot(i);if(w<.01)continue;const c=EVN.cells[i],k=Math.max(1,Math.round(c[5]/r));for(let j=0;j<k;j++){const f=(j+.5)/k;pt(c[0]+(c[2]-c[0])*f,c[1]+(c[3]-c[1])*f,w/k)}}
+    L.rooms.forEach((q,k)=>rect(q,tot(C+k)));rect(L.stations['1300'],tot(V.n[0].length-1));
+    for(const a of Object.values(V.frozen))for(let i=0;i<a.length;i+=2)pt(a[i],a[i+1],IDX.sample)}
+  else{const m=Math.min(1439,Math.floor(t/60)),S=D.series;
+    L.rooms.forEach((q,k)=>rect(q,D.rooms[k][m]));
+    const Hn=S.H[m],sp=Math.min(L.out_row/L.out_abreast,P.Q.len/Math.max(Hn,1));for(let i=0;i<Hn;i+=8){const[x,y]=at(P.Q,i*sp,0);pt(x,y,Math.min(8,Hn-i))}
+    for(const [arr,pl] of [[S.F,P.free],[S.P,P.pre]])for(let i=0;i<arr[m];i+=3){const[x,y]=at(pl,i*L.line_row/L.line_abreast,0);pt(x,y,Math.min(3,arr[m]-i))}
+    for(const [id,[pl,k]] of Object.entries(P.sq))for(let i=0;i<S['q'+id][m];i+=k){const[x,y]=at(pl,Math.floor(i/k)*.6,0);pt(x,y,Math.min(k,S['q'+id][m]-i))}
+    for(const id of ['1000','1001','1002','1300'])rect(L.stations[id],S['b'+id][m]);pt(704,480,S.b1200[m]);
+    const G=D.legs;let lo=0,hi=order.length;while(lo<hi){const md=(lo+hi)>>1;G.t0[order[md]]<=t?lo=md+1:hi=md}
+    for(let q=lo-1;q>=0;q--){const i=order[q];if(G.t0[i]<t-maxDur)break;if(G.t1[i]<=t)continue;const pl=D.pls[G.path[i]],[x,y]=at(pl,(t-G.t0[i])/Math.max(1,G.t1[i]-G.t0[i])*pl.len,0);pt(x,y,IDX.sample)}}
+  return blur(P_,nx,ny,3)}
+function fogDraw(){if(!GM||!FOG.on||!D)return;if(!FOG.fl)fogFloor();const key=EVAC?'e'+Math.floor(EVAC.el/5):'t'+Math.floor(t/30),now=performance.now();
+  if(key!==FOG.key&&(now-FOG.at>250||!FOG.img)){FOG.key=key;FOG.at=now;const Pp=fogPeople(),nx=FOG.nx,ny=FOG.ny,fl=FOG.fl,cvs=FOG.cv||(FOG.cv=document.createElement('canvas'));cvs.width=nx;cvs.height=ny;
+    const g=cvs.getContext('2d'),im=g.createImageData(nx,ny),rgb=LOS.map(([,,c])=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
+    for(let i=0;i<nx*ny;i++){if(fl[i]<.12)continue;const d=Pp[i]/(fl[i]*FOG.r*FOG.r);if(d<.05)continue;let k=0;while(d>LOS[k][0])k++;const o=i*4;im.data[o]=rgb[k][0];im.data[o+1]=rgb[k][1];im.data[o+2]=rgb[k][2];im.data[o+3]=Math.round(255*Math.min(.85,.3+.11*k)*Math.min(1,fl[i]*2))}
+    g.putImageData(im,0,0);FOG.img=cvs}
+  if(FOG.img){ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(FOG.img,X(0),Y(FOG.Hb),FOG.Wb*s,FOG.Hb*s);ctx.restore()}}
+
+/* ---------- groups and ages (toggle; plays the twin run made with python twin_build.py --groups) ---------- */
+let GM=false,IDXN=null,IDXG=null;const AGEC=['--child','--adult','--elderly'];
+const KEYG=[['--child','Child'],['--adult','Adult'],['--elderly','Elderly']];
+function setKey(){$('#key').innerHTML=GM?KEYG.map(([c,l])=>`<span style="--c:var(${c})">${l}</span>`).join('')+fogKey()+`<span class="note" style="margin:0">Moving dots walk with their group, at the pace of its slowest member. Colours in lines and compartments show their age mix.</span>`:KEY.map(([c,l])=>`<span style="--c:var(${c})">${l}</span>`).join('')}
+document.addEventListener('change',e=>{if(e.target.id==='fogon'){FOG.on=e.target.checked;draw()}});
+function grpDay(){if(!GM||!D){$('#grpcard').hidden=true;return}const sm=D.summary;$('#grpcard').hidden=TAB!=='twin';if(!sm.group_sizes){$('#grpbody').textContent='No group data for this day.';return}
+  const gs=Object.entries(sm.group_sizes).map(([k,v])=>[+k,v]).filter(a=>a[0]>=2),mx=Math.max(...gs.map(a=>a[1])),w=Math.max(240,($('#grpcard').clientWidth||332)-32),bw=(w-40)/gs.length,tot=Object.values(sm.ages).reduce((a,b)=>a+b,0);
+  $('#grpbody').innerHTML=`<p style="margin:0 0 6px"><b style="font-size:20px">${fmt(sm.groups)}</b> groups arrived, ${sm.mean_group_size} people on average.</p>
+   <svg viewBox="0 0 ${w} 96" height="96" aria-label="Groups by size">${gs.map(([k,v],i)=>`<rect x="${30+i*bw+1}" y="${80-v/mx*66}" width="${bw-2}" height="${v/mx*66}" rx="2" fill="#6a4ce2"><title>${fmt(v)} groups of ${k}</title></rect><text x="${30+i*bw+bw/2}" y="93" font-size="10" text-anchor="middle" fill="${css('--mute')}">${k}</text>`).join('')}<text x="0" y="12" font-size="10" fill="${css('--mute')}">groups by size</text></svg>
+   <table class="gtab"><thead><tr><th>Age</th><th>Pilgrims</th><th>Walking</th><th>Free wait</th></tr></thead><tbody>${PACE.map(a=>`<tr><td><span style="color:var(--${a})">●</span> ${a==='elderly'?'Elderly':a==='child'?'Children':'Adults'}</td><td>${fmt(sm.ages[a])} (${Math.round(sm.ages[a]/tot*100)}%)</td><td>${sm.walk_speed_by_age[a]} m/s</td><td>${sm.free_wait_p50_h_by_age[a]} h</td></tr>`).join('')}</tbody></table>
+   <p class="note">${Math.round(sm.pace_classes.elderly/tot*100)}% of pilgrims walk at an elderly member's pace and ${Math.round(sm.pace_classes.child/tot*100)}% at a child's. Walking: mean speed of the group they walk with; free wait: median hours from arrival to darshan.</p>`}
+function grpNow(){if(!GM||!D||!D.series.regroup)return;const m=Math.min(1439,Math.floor(t/60)),S=D.series,C=S.C[m];
+  $('#grpnow').textContent=`Now: ${fmt(S.regroup[m])} pilgrims waiting at a counter or after darshan for the rest of their group. In compartments: ${C?Math.round(S.C_child[m]/C*100):0}% children, ${C?Math.round(S.C_old[m]/C*100):0}% elderly.`}
+async function setGroups(on){if(on&&!IDXG){try{const r=await fetch('data_groups/index.json');if(!r.ok)throw 0;IDXG=await r.json()}catch(e){$('#grp').setAttribute('aria-pressed','false');$('#grpnote').hidden=false;return}}
+  if(EVAC)evEnd();GM=on;IDX=GM?IDXG:IDXN;FOG.key=null;FOG.img=null;$('#grp').setAttribute('aria-pressed',String(on));setKey();renderDays();await pick(IDX.days.some(d=>d.date===day&&!d.warmup)?day:IDX.days.find(d=>!d.warmup).date)}
+function renderDays(){const shown=IDX.days.filter(d=>!d.warmup),mx=Math.max(...shown.map(d=>d.arrivals+d.turned_away));
+  $('#days').innerHTML=shown.map(d=>`<button class="day" data-d="${d.date}" aria-pressed="${d.date===day}"><b>${d.dow} ${+d.date.slice(8)} Dec</b><small>${fmt(d.darshans)} darshans</small><small>wait ${d.free_wait_p50_h} h</small><i style="width:${(d.arrivals+d.turned_away)/mx*100}%"></i></button>`).join('');
+  return shown}
+
+/* ---------- loading and playing ---------- */
+async function pick(d){day=d;document.querySelectorAll('.day').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));$('#load').textContent='Loading '+d+'…';$('#load').style.display='grid';
+  const ck=(GM?'g:':'')+d;if(!cache[ck]){const r=await fetch(`${GM?'data_groups':'data'}/day_${d}.json`);cache[ck]=await r.json()}
+  D=cache[ck];if(!D.pls)D.pls=D.paths.map(p=>mkPL(p.p,p.a));order=D.legs.t0.map((_,i)=>i).sort((a,b)=>D.legs.t0[a]-D.legs.t0[b]);maxDur=Math.max(...D.legs.t1.map((v,i)=>v-D.legs.t0[i]));
+  $('#load').style.display='none';try{location.hash='d'+d.replaceAll('-','')}catch(e){}dayPanels();grpDay();seek(t)}
+function seek(x){if(EVAC)evEnd();t=Math.max(0,Math.min(86399,x));panels();draw();cursor()}
+function loop(ts){if(playing&&EVAC){evAdvance(EVAC,Math.min(.1,(ts-last)/1000)*$('#speed').value*60,true);draw();evPanels()}else if(playing){const dt=Math.min(.1,(ts-last)/1000);t+=dt*$('#speed').value*60;if(t>=86399){t=86399;setPlay(false)}seek(t)}last=ts;requestAnimationFrame(loop)}
+function setPlay(v){playing=v;$('#play').textContent=v?'❚❚ Pause':'▶ Play';$('#play').setAttribute('aria-label',v?'Pause':'Play')}
+$('#play').onclick=()=>{if(EVAC){if(EVAC.done==null)setPlay(!playing);return}if(t>=86399)t=0;setPlay(!playing)};$('#time').oninput=e=>seek(e.target.value*60);
+$('#fct').onclick=e=>{const r=e.target.closest('tr[data-i]');if(r){sel=+r.dataset.i;panels()}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key===' '){e.preventDefault();if(!EVAC||EVAC.done==null)setPlay(!playing)}if(e.key==='ArrowRight')seek(t+600);if(e.key==='ArrowLeft')seek(t-600)});
+$('#views').innerHTML=Object.keys(VIEWS).map((k,i)=>`<button aria-pressed="${!i}">${k}</button>`).join('');
+$('#views').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=VIEWS[b.textContent].slice();document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x===b));fit()};
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,view.slice(),false];cv.setPointerCapture(e.pointerId)};cv.onpointerup=e=>{if(drag&&!drag[3])placeClick(e);drag=null};
+cv.onpointermove=e=>{if(!drag){placeHover(e);return}if(!drag[3]&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4)return;drag[3]=true;const dpr=devicePixelRatio||1,dx=(e.clientX-drag[0])*dpr/s,dy=(e.clientY-drag[1])*dpr/s,v=drag[2];view=[v[0]-dx,v[1]+dy,v[2]-dx,v[3]+dy];fit()};
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1,wx=((e.clientX-r.left)*dpr-ox)/s,wy=(oy-(e.clientY-r.top)*dpr)/s,k=e.deltaY>0?1.2:1/1.2;view=[wx-(wx-view[0])*k,wy-(wy-view[1])*k,wx+(view[2]-wx)*k,wy+(view[3]-wy)*k];fit()},{passive:false});
+const ro=new ResizeObserver(()=>{fit();if(D){timeline();cursor();panels();evPanels()}});ro.observe(cv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{stat=null;draw()});new MutationObserver(()=>{stat=null;draw();if(D){timeline();panels()}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+(async()=>{const r=await fetch('data/index.json');IDX=IDXN=await r.json();L=IDX.layout;
+  P={Q:mkPL(L.outside_queue.flat(),[3.5,3.5,3.5]),free:mkPL(L.free_lane.flat(),null),pre:mkPL(L.pre_lane.flat(),null),sq:{}};P.free.a=P.free.p.map(()=>.4);P.pre.a=P.pre.p.map(()=>.4);
+  for(const [id,[pts,k]] of Object.entries(L.station_queues))P.sq[id]=[mkPL(pts.flat(),pts.map(()=>(k-1)/2*.9)),k];evSetup();
+  const shown=renderDays();$('#grp').onclick=()=>setGroups(!GM);$('#tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(b){setTab(b.dataset.tab);grpDay()}};
+  $('#days').onclick=e=>{const b=e.target.closest('.day');if(b){setPlay(false);pick(b.dataset.d)}};
+  const sk=IDX.skill;$('#about').innerHTML=`<p><b>30-minute forecast accuracy</b> (mean absolute error over every 5-minute forecast in the run, compared with assuming no change):</p><ul>${Object.entries(sk).map(([k,v])=>`<li>${esc(k)}: forecast ${fmt(v.mae_forecast)}, no-change ${fmt(v.mae_no_change)} pilgrims; the outcome fell inside the 80% range ${Math.round(v.share_in_80pct_range*100)}% of the time.</li>`).join('')}</ul>
+   <p><b>Demand.</b> TTD's daily darshan counts (news.tirumala.org, via the TTDHistoricData dataset) run to ${esc(IDX.history_end)}. No December 2026 count was available when this was built, so each day's demand is a forecast: the same weekday one and two years earlier, scaled by ${IDX.growth} growth per year. Add real counts and bulletins to observations_dec2026.csv and rebuild to replay them.</p>
+   <p><b>Model.</b> One discrete-event run from 28 Nov (three warm-up days) to 15 Dec on an approximate walled-channel layout: ${fmt(IDX.config.darshan_rate)} darshans per hour, closed ${IDX.config.darshan_closed.map(a=>a.join('–')).join(', ')} h, 31 compartments of ${L.room_capacity}, a compartment released whenever fewer than ${fmt(IDX.config.release_buffer)} pilgrims are in or walking to the free darshan line, and pilgrims who face more than 18 h may leave. Each dot is ${IDX.sample} pilgrims. Built ${esc(IDX.built)}.</p>`;
+  const h=location.hash.match(/^#d(\d{8})$/),want=h?`${h[1].slice(0,4)}-${h[1].slice(4,6)}-${h[1].slice(6)}`:null;
+  t=9*3600;await pick(shown.some(d=>d.date===want)?want:(shown.find(d=>d.date==='2026-12-11')||shown[0]).date);requestAnimationFrame(loop)})().catch(e=>{$('#load').textContent='Could not load the twin data: '+e.message});
+}
+</script>
+</body>
+</html>

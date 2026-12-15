@@ -1,0 +1,6 @@
+gate,where,x,y,door_width_m,route_m,pilgrims_out
+A1,Narayanagiri sheds,1240.0,802,4,260.0,4199
+A2,Narayanagiri sheds,1240.0,832,4,230.0,2284
+A3,Narayanagiri sheds,1240.0,1022,4,40.0,1423
+B1,"VQC-II corridor, west end",884.0,785,6,621.0,6528
+B2,between compartments (south side),1059.0,785,2,458.0,2412

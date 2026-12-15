@@ -1,0 +1,162 @@
+gate,candidate,x,y,where,route_m,mean,p95,all,chosen
+A1,A00,1240.0,1052,Narayanagiri sheds,10.0,5.843,14.5,16.767,False
+A1,A01,1240.0,1042,Narayanagiri sheds,20.0,5.843,14.5,16.767,False
+A1,A02,1240.0,1032,Narayanagiri sheds,30.0,5.844,14.5,16.767,False
+A1,A03,1240.0,1022,Narayanagiri sheds,40.0,5.842,14.5,16.767,False
+A1,A04,1240.0,1012,Narayanagiri sheds,50.0,5.841,14.5,16.767,False
+A1,A05,1240.0,1002,Narayanagiri sheds,60.0,5.839,14.5,16.767,False
+A1,A06,1240.0,992,Narayanagiri sheds,70.0,5.837,14.5,16.767,False
+A1,A07,1240.0,982,Narayanagiri sheds,80.0,5.834,14.5,16.767,False
+A1,A08,1240.0,972,Narayanagiri sheds,90.0,5.833,14.5,16.767,False
+A1,A09,1240.0,962,Narayanagiri sheds,100.0,5.832,14.5,16.767,False
+A1,A10,1240.0,952,Narayanagiri sheds,110.0,5.83,14.5,16.767,False
+A1,A11,1240.0,942,Narayanagiri sheds,120.0,5.829,14.5,16.767,False
+A1,A20,1240.0,852,Narayanagiri sheds,210.0,5.827,14.5,16.783,False
+A1,A21,1240.0,842,Narayanagiri sheds,220.0,5.827,14.5,16.783,True
+A1,A22,1240.0,832,Narayanagiri sheds,230.0,5.827,14.5,16.783,False
+A1,A23,1240.0,822,Narayanagiri sheds,240.0,5.828,14.5,16.783,False
+A2,A00,1240.0,1052,Narayanagiri sheds,10.0,5.843,14.5,16.783,False
+A2,A01,1240.0,1042,Narayanagiri sheds,20.0,5.844,14.5,16.783,False
+A2,A02,1240.0,1032,Narayanagiri sheds,30.0,5.844,14.5,16.783,False
+A2,A03,1240.0,1022,Narayanagiri sheds,40.0,5.844,14.5,16.783,False
+A2,A04,1240.0,1012,Narayanagiri sheds,50.0,5.842,14.5,16.783,False
+A2,A05,1240.0,1002,Narayanagiri sheds,60.0,5.84,14.5,16.783,False
+A2,A06,1240.0,992,Narayanagiri sheds,70.0,5.838,14.5,16.783,False
+A2,A07,1240.0,982,Narayanagiri sheds,80.0,5.835,14.5,16.783,False
+A2,A08,1240.0,972,Narayanagiri sheds,90.0,5.834,14.5,16.783,False
+A2,A09,1240.0,962,Narayanagiri sheds,100.0,5.832,14.5,16.783,False
+A2,A10,1240.0,952,Narayanagiri sheds,110.0,5.83,14.5,16.783,False
+A2,A11,1240.0,942,Narayanagiri sheds,120.0,5.829,14.5,16.783,False
+A2,A17,1240.0,882,Narayanagiri sheds,180.0,5.827,14.5,16.783,True
+A2,A18,1240.0,872,Narayanagiri sheds,190.0,5.828,14.5,16.783,False
+A3,A00,1240.0,1052,Narayanagiri sheds,10.0,5.839,14.5,16.783,False
+A3,A01,1240.0,1042,Narayanagiri sheds,20.0,5.839,14.5,16.783,False
+A3,A02,1240.0,1032,Narayanagiri sheds,30.0,5.84,14.5,16.783,False
+A3,A03,1240.0,1022,Narayanagiri sheds,40.0,5.839,14.5,16.783,False
+A3,A04,1240.0,1012,Narayanagiri sheds,50.0,5.837,14.5,16.783,False
+A3,A05,1240.0,1002,Narayanagiri sheds,60.0,5.836,14.5,16.783,False
+A3,A06,1240.0,992,Narayanagiri sheds,70.0,5.834,14.5,16.783,False
+A3,A07,1240.0,982,Narayanagiri sheds,80.0,5.832,14.5,16.783,False
+A3,A08,1240.0,972,Narayanagiri sheds,90.0,5.831,14.5,16.783,False
+A3,A09,1240.0,962,Narayanagiri sheds,100.0,5.829,14.5,16.783,False
+A3,A10,1240.0,952,Narayanagiri sheds,110.0,5.828,14.5,16.783,False
+A3,A11,1240.0,942,Narayanagiri sheds,120.0,5.828,14.5,16.783,False
+A3,A12,1240.0,932,Narayanagiri sheds,130.0,5.827,14.5,16.783,False
+A3,A13,1240.0,922,Narayanagiri sheds,140.0,5.827,14.5,16.783,False
+A3,A14,1240.0,912,Narayanagiri sheds,150.0,5.827,14.5,16.783,True
+B1,B00,919.0,785,between compartments (south side),598.0,5.352,13.5,17.633,False
+B1,B01,939.0,785,between compartments (south side),578.0,4.823,12.167,16.717,False
+B1,B02,959.0,785,between compartments (south side),558.0,4.857,12.333,16.967,False
+B1,B03,979.0,785,between compartments (south side),538.0,4.682,11.667,15.483,False
+B1,B07,1059.0,785,between compartments (south side),458.0,4.547,11.0,14.55,False
+B1,B08,1079.0,785,between compartments (south side),438.0,4.547,11.0,15.0,False
+B1,B09,1099.0,785,between compartments (south side),418.0,4.575,11.0,15.417,False
+B1,B10,1119.0,785,between compartments (south side),398.0,4.594,11.333,15.117,False
+B1,B11,1139.0,785,between compartments (south side),378.0,4.624,11.667,14.967,False
+B1,B12,1159.0,785,between compartments (south side),358.0,4.685,12.0,15.417,False
+B1,B13,1179.0,785,between compartments (south side),338.0,4.761,12.0,15.083,False
+B1,B14,1199.0,785,between compartments (south side),318.0,4.86,12.167,15.85,False
+B1,B15,929.0,785,between compartments (north side),588.0,5.118,12.833,17.883,False
+B1,B16,949.0,785,between compartments (north side),568.0,4.833,12.167,17.017,False
+B1,B17,969.0,785,between compartments (north side),548.0,4.692,11.667,16.133,False
+B1,B18,989.0,785,between compartments (north side),528.0,4.6,11.333,15.333,False
+B1,B21,1049.0,785,between compartments (north side),468.0,4.541,11.0,13.95,True
+B1,B22,1069.0,785,between compartments (north side),448.0,4.549,11.0,15.017,False
+B1,B23,1089.0,785,between compartments (north side),428.0,4.582,11.167,15.5,False
+B1,B24,1109.0,785,between compartments (north side),408.0,4.584,11.167,15.267,False
+B1,B25,1129.0,785,between compartments (north side),388.0,4.583,11.167,14.95,False
+B1,B26,1149.0,785,between compartments (north side),368.0,4.687,11.833,15.3,False
+B1,B27,1169.0,785,between compartments (north side),348.0,4.719,12.0,15.083,False
+B1,B28,1189.0,785,between compartments (north side),328.0,4.844,12.333,15.25,False
+B1,B33,890.0,755,Free-darshan corridor,657.0,5.021,12.5,16.45,False
+B1,B34,890.0,745,Free-darshan corridor,667.0,5.033,12.667,16.833,False
+B1,B35,890.0,735,Free-darshan corridor,677.0,5.031,12.667,16.817,False
+B1,B36,890.0,725,Free-darshan corridor,687.0,5.03,12.667,16.817,False
+B1,B37,890.0,715,Free-darshan corridor,697.0,5.031,12.667,16.817,False
+B1,B38,890.0,705,Free-darshan corridor,707.0,5.03,12.667,16.8,False
+B1,B39,890.0,695,Free-darshan corridor,717.0,5.029,12.667,16.8,False
+B1,B40,890.0,685,Free-darshan corridor,727.0,5.029,12.667,16.8,False
+B1,B41,890.0,675,Free-darshan corridor,737.0,5.03,12.667,16.8,False
+B1,B42,890.0,665,Free-darshan corridor,747.0,5.028,12.667,16.8,False
+B1,B43,890.0,655,Free-darshan corridor,757.0,5.028,12.667,16.8,False
+B1,B44,890.0,645,Free-darshan corridor,767.0,5.028,12.667,16.8,False
+B1,B45,890.0,635,Free-darshan corridor,777.0,5.029,12.667,16.8,False
+B1,B52,890.0,565,Free-darshan corridor,847.0,5.03,12.667,16.8,False
+B1,B53,890.0,555,Free-darshan corridor,857.0,5.03,12.667,16.8,False
+B1,B54,890.0,545,Free-darshan corridor,867.0,5.031,12.667,16.8,False
+B1,B55,890.0,535,Free-darshan corridor,877.0,5.031,12.667,16.8,False
+B1,B56,890.0,525,Free-darshan corridor,887.0,5.031,12.667,16.8,False
+B1,B57,890.0,515,Free-darshan corridor,897.0,5.032,12.667,16.8,False
+B1,B58,890.0,505,Free-darshan corridor,907.0,5.032,12.667,16.8,False
+B1,B59,890.0,495,Free-darshan corridor,917.0,5.033,12.667,16.8,False
+B1,B60,890.0,485,Free-darshan corridor,927.0,5.034,12.667,16.8,False
+B1,B61,890.0,475,Free-darshan corridor,937.0,5.035,12.667,16.8,False
+B1,B62,890.0,465,Free-darshan corridor,947.0,5.035,12.667,16.8,False
+B1,B63,890.0,455,Free-darshan corridor,957.0,5.036,12.667,16.8,False
+B1,B64,890.0,445,Free-darshan corridor,967.0,5.037,12.667,16.8,False
+B1,B65,890.0,435,Free-darshan corridor,977.0,5.039,12.667,16.8,False
+B1,B66,880.0,420,"Bridge, south side",1002.0,5.042,12.667,16.8,False
+B1,B67,870.0,420,"Bridge, south side",1012.0,5.044,12.667,16.8,False
+B1,B68,860.0,420,"Bridge, south side",1022.0,5.046,12.667,16.8,False
+B1,B69,850.0,420,"Bridge, south side",1032.0,5.047,12.667,16.8,False
+B1,B70,840.0,420,"Bridge, south side",1042.0,5.049,12.667,16.8,False
+B1,B71,830.0,420,"Bridge, south side",1052.0,5.051,12.667,16.8,False
+B1,B72,820.0,420,"Bridge, south side",1062.0,5.053,12.667,16.8,False
+B2,B00,919.0,785,between compartments (south side),598.0,4.881,12.167,16.167,False
+B2,B01,939.0,785,between compartments (south side),578.0,4.774,11.833,15.333,False
+B2,B02,959.0,785,between compartments (south side),558.0,4.669,11.667,15.367,False
+B2,B03,979.0,785,between compartments (south side),538.0,4.644,11.5,15.283,False
+B2,B04,999.0,785,between compartments (south side),518.0,4.546,11.0,14.467,False
+B2,B05,1019.0,785,between compartments (south side),498.0,4.541,11.0,13.95,True
+B2,B08,1079.0,785,between compartments (south side),438.0,4.543,10.833,15.583,False
+B2,B09,1099.0,785,between compartments (south side),418.0,4.548,11.0,15.7,False
+B2,B10,1119.0,785,between compartments (south side),398.0,4.552,11.0,14.733,False
+B2,B11,1139.0,785,between compartments (south side),378.0,4.603,11.333,15.3,False
+B2,B12,1159.0,785,between compartments (south side),358.0,4.647,11.5,16.033,False
+B2,B13,1179.0,785,between compartments (south side),338.0,4.747,11.833,15.3,False
+B2,B14,1199.0,785,between compartments (south side),318.0,4.841,12.0,16.083,False
+B2,B15,929.0,785,between compartments (north side),588.0,4.797,12.0,15.667,False
+B2,B16,949.0,785,between compartments (north side),568.0,4.692,11.667,15.6,False
+B2,B17,969.0,785,between compartments (north side),548.0,4.634,11.667,15.5,False
+B2,B18,989.0,785,between compartments (north side),528.0,4.596,11.333,15.183,False
+B2,B19,1009.0,785,between compartments (north side),508.0,4.548,11.0,14.583,False
+B2,B23,1089.0,785,between compartments (north side),428.0,4.549,11.0,15.417,False
+B2,B24,1109.0,785,between compartments (north side),408.0,4.545,11.0,14.083,False
+B2,B25,1129.0,785,between compartments (north side),388.0,4.569,11.167,14.767,False
+B2,B26,1149.0,785,between compartments (north side),368.0,4.655,11.5,15.367,False
+B2,B27,1169.0,785,between compartments (north side),348.0,4.712,11.667,16.017,False
+B2,B28,1189.0,785,between compartments (north side),328.0,4.809,12.0,15.117,False
+B2,B33,890.0,755,Free-darshan corridor,657.0,5.003,12.5,16.75,False
+B2,B34,890.0,745,Free-darshan corridor,667.0,5.002,12.5,16.75,False
+B2,B35,890.0,735,Free-darshan corridor,677.0,5.002,12.5,16.75,False
+B2,B36,890.0,725,Free-darshan corridor,687.0,5.001,12.5,16.75,False
+B2,B37,890.0,715,Free-darshan corridor,697.0,5.002,12.5,16.75,False
+B2,B38,890.0,705,Free-darshan corridor,707.0,5.002,12.5,16.75,False
+B2,B39,890.0,695,Free-darshan corridor,717.0,4.999,12.5,16.617,False
+B2,B40,890.0,685,Free-darshan corridor,727.0,5.0,12.5,16.617,False
+B2,B41,890.0,675,Free-darshan corridor,737.0,5.0,12.5,16.617,False
+B2,B42,890.0,665,Free-darshan corridor,747.0,5.0,12.5,16.617,False
+B2,B43,890.0,655,Free-darshan corridor,757.0,5.0,12.5,16.617,False
+B2,B44,890.0,645,Free-darshan corridor,767.0,5.001,12.5,16.7,False
+B2,B45,890.0,635,Free-darshan corridor,777.0,5.002,12.5,16.7,False
+B2,B52,890.0,565,Free-darshan corridor,847.0,5.001,12.5,16.517,False
+B2,B53,890.0,555,Free-darshan corridor,857.0,5.001,12.5,16.517,False
+B2,B54,890.0,545,Free-darshan corridor,867.0,5.002,12.5,16.517,False
+B2,B55,890.0,535,Free-darshan corridor,877.0,5.002,12.5,16.517,False
+B2,B56,890.0,525,Free-darshan corridor,887.0,5.003,12.5,16.517,False
+B2,B57,890.0,515,Free-darshan corridor,897.0,5.003,12.5,16.517,False
+B2,B58,890.0,505,Free-darshan corridor,907.0,5.004,12.5,16.517,False
+B2,B59,890.0,495,Free-darshan corridor,917.0,5.004,12.5,16.517,False
+B2,B60,890.0,485,Free-darshan corridor,927.0,5.005,12.5,16.517,False
+B2,B61,890.0,475,Free-darshan corridor,937.0,5.006,12.5,16.517,False
+B2,B62,890.0,465,Free-darshan corridor,947.0,5.007,12.5,16.517,False
+B2,B63,890.0,455,Free-darshan corridor,957.0,5.008,12.5,16.517,False
+B2,B64,890.0,445,Free-darshan corridor,967.0,5.009,12.5,16.517,False
+B2,B65,890.0,435,Free-darshan corridor,977.0,5.01,12.5,16.517,False
+B2,B66,880.0,420,"Bridge, south side",1002.0,5.013,12.5,16.517,False
+B2,B67,870.0,420,"Bridge, south side",1012.0,5.015,12.5,16.517,False
+B2,B68,860.0,420,"Bridge, south side",1022.0,5.017,12.5,16.517,False
+B2,B69,850.0,420,"Bridge, south side",1032.0,5.019,12.5,16.517,False
+B2,B70,840.0,420,"Bridge, south side",1042.0,5.02,12.5,16.517,False
+B2,B71,830.0,420,"Bridge, south side",1052.0,5.023,12.5,16.517,False
+B2,B72,820.0,420,"Bridge, south side",1062.0,5.024,12.5,16.517,False

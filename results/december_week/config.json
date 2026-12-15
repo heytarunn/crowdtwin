@@ -1,0 +1,98 @@
+{
+  "population": null,
+  "hours": 24,
+  "days": 4,
+  "start_date": "2026-12-11",
+  "seed": 42,
+  "batch_min": 1,
+  "batch_max": 10,
+  "gamma_shape": 4,
+  "room_capacity": 450,
+  "room_capacity_total": 13950,
+  "release_size": 40,
+  "release_interval": 120,
+  "travel_mean": 30,
+  "sample_seconds": 300,
+  "frames": 100,
+  "fps": 10,
+  "latent_demand": 1.16,
+  "hourly_profile": [
+    1,
+    1,
+    1,
+    2,
+    4,
+    6,
+    8,
+    8,
+    8,
+    7,
+    6,
+    5,
+    5,
+    5,
+    5,
+    6,
+    7,
+    8,
+    8,
+    7,
+    5,
+    3,
+    2,
+    1
+  ],
+  "walkin_share": 0.62,
+  "tonsure_share": 0.38,
+  "servers": {
+    "1000": 40,
+    "1001": 40,
+    "1002": 300,
+    "1200": 6,
+    "1300": 60
+  },
+  "darshan_rate": 3650,
+  "darshan_rate_by_month": {
+    "12": 3350
+  },
+  "warmup_days": 3,
+  "darshan_closed": [
+    [
+      0,
+      1.5
+    ]
+  ],
+  "release_policy": "demand",
+  "release_buffer": 3000,
+  "room_fill": "sequential",
+  "prereg_skip_rooms": true,
+  "prereg_share_when_both": 0.5,
+  "vqc1": true,
+  "vqc1_halls": 19,
+  "vqc1_hall_capacity": 740,
+  "vqc1_release_buffer": 1500,
+  "prereg_early_min": [
+    30,
+    120
+  ],
+  "balk": false,
+  "balk_start_h": 18,
+  "balk_span_h": 24,
+  "balk_max": 0.5,
+  "door_cycle": [
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ]
+  ],
+  "door_offset_min": 0,
+  "door_rate": null
+}

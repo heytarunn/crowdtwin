@@ -1,0 +1,13 @@
+zone,area_m2,crowd,mean_persons,peak_persons,mean_density,p95_density,peak_density,LOS_mean,LOS_p95,LOS_peak,minutes_LOS_E_or_F,peak_time
+DARSHAN GATE: temple lanes Mahadwaram -> Bangaru Vakili,336,moving line,390,522,1.16,1.49,1.56,E,E,E,848,09:40
+Walk-in darshan line (VQC-II corridor + bridge),4280,moving line,2925,3151,0.68,0.73,0.74,C,D,D,0,10:12
+Outside line (Narayanagiri sheds + North road),11510,standing,8726,15137,0.76,1.28,1.32,A,C,C,0,20:55
+"VQC-II compartments (31, all)",11543,standing,13950,13950,1.21,1.21,1.21,C,C,C,0,00:00
+Pre-registered darshan line (token corridor),2067,moving line,688,1404,0.33,0.65,0.68,B,C,C,0,09:34
+"VQC-I halls (19, all)",2660,standing,1624,2660,0.61,1.0,1.0,A,B,B,0,06:58
+Exit lane (darshan -> laddu -> exit 1400),715,moving line,53,160,0.07,0.2,0.22,A,A,A,0,03:19
+Security queue (1001),400,standing,7,34,0.02,0.04,0.08,A,A,A,0,06:08
+Laddu counters (1300),1500,standing,18,62,0.01,0.03,0.04,A,A,A,0,08:04
+Kalyanakatta (1002),2400,standing,31,85,0.01,0.02,0.04,A,A,A,0,06:47
+VQC-I outside line (South road),3825,standing,9,385,0.0,0.01,0.1,A,A,A,0,18:17
+Token / QR check queue (1000),2000,standing,5,25,0.0,0.01,0.01,A,A,A,0,06:32

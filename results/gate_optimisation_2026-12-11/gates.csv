@@ -1,0 +1,6 @@
+gate,where,x,y,door_width_m,route_m,pilgrims_out
+A1,Narayanagiri sheds,1240.0,842,4.0,220.0,840
+A2,Narayanagiri sheds,1240.0,882,4.0,180.0,776
+A3,Narayanagiri sheds,1240.0,912,4.0,150.0,883
+B1,between compartments (north side),1049.0,785,2.0,468.0,1931
+B2,between compartments (south side),1019.0,785,2.0,498.0,1994

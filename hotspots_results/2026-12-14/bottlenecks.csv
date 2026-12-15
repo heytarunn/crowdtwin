@@ -1,0 +1,13 @@
+stage,pilgrims,mean_in_stage,peak_in_stage,throughput_per_h,mean_time_in_stage_h,servers,utilisation_pct,share_of_wait_pct,utilisation_when_door_in_pct
+Token / QR check 1000,walk-in,5,25,1795,0.0,40.0,12.7,,
+Security 1001,all,7,34,3171,0.0,40.0,16.9,,
+Kalyanakatta 1002 (tonsure),tonsure,31,85,1210,0.03,300.0,9.6,,
+Outside line (waiting for a compartment),walk-in,8726,15137,1795,4.86,,,33.7,
+VQC-II compartments,walk-in,13950,13950,1795,7.77,,,53.9,
+Walk-in darshan line,walk-in,3200,3449,1795,1.78,,,12.4,
+VQC-I outside line,pre-registered,9,385,1376,0.01,,,0.6,
+VQC-I halls,pre-registered,1624,2660,1376,1.18,,,66.7,
+Pre-registered darshan line,pre-registered,799,1633,1376,0.58,,,32.8,
+Darshan 1200 (Bangaru Vakili),all,2,6,3171,0.0,6.0,37.2,,97.0
+Laddu 1300,all,18,62,3171,0.01,60.0,28.2,,
+Exit lane (walking out),all,53,160,3171,0.02,,,,

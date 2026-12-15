@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-11",
+  "time": "01:23",
+  "state": "design",
+  "groups": false,
+  "base": [
+    "E1",
+    "E2",
+    "E3",
+    "E4",
+    "E5"
+  ],
+  "objective": "mean",
+  "start_inside": 21687,
+  "runs": 317,
+  "gates": [
+    {
+      "id": "A1",
+      "where": "Narayanagiri sheds",
+      "x": 1240,
+      "y": 842,
+      "door": [
+        1244.5,
+        840,
+        3,
+        4
+      ],
+      "width": 4,
+      "out": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "A2",
+      "where": "Narayanagiri sheds",
+      "x": 1240,
+      "y": 882,
+      "door": [
+        1244.5,
+        880,
+        3,
+        4
+      ],
+      "width": 4,
+      "out": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "A3",
+      "where": "Narayanagiri sheds",
+      "x": 1240,
+      "y": 912,
+      "door": [
+        1244.5,
+        910,
+        3,
+        4
+      ],
+      "width": 4,
+      "out": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "B1",
+      "where": "between compartments (north side)",
+      "x": 1049.0,
+      "y": 785,
+      "door": [
+        1048.0,
+        787.5,
+        2.0,
+        3
+      ],
+      "width": 2.0,
+      "out": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "B2",
+      "where": "between compartments (south side)",
+      "x": 1019.0,
+      "y": 785,
+      "door": [
+        1018,
+        779.5,
+        2,
+        3
+      ],
+      "width": 2,
+      "out": [
+        0,
+        -1
+      ]
+    }
+  ]
+}
