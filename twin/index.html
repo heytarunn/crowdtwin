@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tirumala pilgrim-flow twin</title>
 <meta name="claude:search" content="An interactive digital twin of pilgrim flow at a temple for 1 to 15 December 2026. Pick a day and press play to watch pilgrims walk walled channels, queue, wait in 31 compartments and reach darshan, with a 30-minute forecast panel and the backlog carried between days. Looks like an operations control-room map with a day strip, live counters and charts; a discrete-event crowd simulation player.">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Martel:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +13,7 @@
 --bg:light-dark(#fbf7f0,#140d0b);--ink:light-dark(#1d1310,#f4ebe3);--mute:light-dark(#6b5a50,#b9a89c);--rule:light-dark(#e7dccd,#3a2a24);
 --band:light-dark(#6e1b12,#3b0f0a);--bandink:#fff3e6;--acc:#f08a1c;--card:light-dark(#fff,#1e1512);
 --map:light-dark(#efe6d6,#1b1411);--floor:light-dark(#fffaf1,#2c211c);--wall:light-dark(#2a1d18,#e9dccf);--room:light-dark(#f6dfbf,#4a3020);--hall:light-dark(#dbe6f5,#22304a);--station:light-dark(#f3c35b,#a8741c);
---exit:light-dark(#047857,#34d399);--child:#f47230;--adult:#257de0;--elderly:#00b894;--evac:#dc2626;--walk:#dc2626;--walkpre:#2563eb;--out:#ea580c;--rm:#9b1c1c;--line:#be185d;--linepre:#1d4ed8;--queue:#7c3aed;--serve:#16a34a}
+--exit:light-dark(#047857,#34d399);--child:#f47230;--adult:#257de0;--elderly:#00b894;--evac:light-dark(#0891b2,#22d3ee);--safe:light-dark(#475569,#cbd5e1);--inc:#dc2626;--walk:#dc2626;--walkpre:#2563eb;--out:#ea580c;--rm:#9b1c1c;--line:#be185d;--linepre:#1d4ed8;--queue:#7c3aed;--serve:#16a34a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -29,10 +30,11 @@ main{max-width:1500px;margin:0 auto;padding:16px}
 .top{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
 @media(max-width:980px){.top{grid-template-columns:minmax(0,1fr)}}
 .mapbox{background:var(--map);border-radius:12px;position:relative;overflow:hidden}
-canvas#map{display:block;width:100%;height:clamp(420px,70vh,760px);touch-action:none;cursor:grab}
+canvas#map{display:block;width:100%;height:clamp(420px,70vh,760px);touch-action:none;cursor:grab}canvas#map.locked{cursor:default;touch-action:auto}
+#map3d{position:absolute;inset:0}#map3d canvas{display:block;width:100%;height:100%}#map3d[hidden]{display:none}#map3d .note{position:absolute;left:10px;bottom:8px;margin:0;background:var(--card);padding:3px 8px;border-radius:6px;opacity:.9}
 .views{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .views button,.ctl button,.ctl select{font:600 14px Inter,sans-serif;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer}
-.views #grp{margin-left:auto}.views #grp[aria-pressed=true]{background:#6a4ce2;border-color:#6a4ce2;color:#fff}
+.views #lock{margin-left:auto}.views #lock[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.views #v3d[aria-pressed=true]{background:#0e7490;border-color:#0e7490;color:#fff}.views #grp[aria-pressed=true]{background:#6a4ce2;border-color:#6a4ce2;color:#fff}
 .gtab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.gtab td,.gtab th{padding:4px;border-bottom:1px solid var(--rule);text-align:right}.gtab th{color:var(--mute);font-weight:600;font-size:13px}.gtab td:first-child,.gtab th:first-child{text-align:left}
 .views button[aria-pressed=true]{background:var(--band);color:var(--bandink);border-color:var(--band)}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;font-size:13px;color:var(--mute)}
@@ -98,10 +100,11 @@ progress{width:100%;margin:8px 0 4px}.log{font:12px/1.4 ui-monospace,Menlo,monos
   </div>
   <div class="top">
     <section>
-      <div class="views" id="viewrow"><div class="views" id="views" role="group" aria-label="Map view" style="margin:0"></div><button id="grp" aria-pressed="false" title="Groups of 2-12 with children, adults and elderly; a group walks at its slowest member's pace">Groups &amp; ages</button></div>
+      <div class="views" id="viewrow"><div class="views" id="views" role="group" aria-label="Map view" style="margin:0"></div><button id="lock" aria-pressed="false" title="Stop the mouse wheel and dragging from moving or zooming the map">🔓 Lock map</button><button id="v3d" aria-pressed="false" title="See the site in 3D; drag to turn, scroll to zoom">3D view</button><button id="grp" aria-pressed="false" title="Groups of 2-12 with children, adults and elderly; a group walks at its slowest member's pace">Groups &amp; ages</button></div>
       <p class="note" id="grpnote" hidden>The groups-and-ages twin is not built yet: run <code>python twin_build.py --groups</code>, then reload.</p>
       <div class="mapbox">
         <canvas id="map" aria-label="Map of walled channels with moving pilgrims"></canvas>
+        <div id="map3d" hidden aria-label="3D view of the site"><p class="note">3D: drag to turn, right-drag to move, scroll to zoom. <span id="n3d"></span></p></div>
         <div id="load">Loading…</div>
       </div>
       <div class="key" id="key"></div>
@@ -149,6 +152,12 @@ progress{width:100%;margin:8px 0 4px}.log{font:12px/1.4 ui-monospace,Menlo,monos
         <div class="exits" id="exitlist"></div>
         <div class="exbtn"><button data-set="all">Open all</button><button data-set="E">Only E1–E5</button><button data-set="none">Close all</button></div>
       </details>
+      <details class="card fold" id="inccard" data-pane="twin" hidden><summary><h2>Incident area <small id="inccount"></small></h2></summary>
+        <p class="note" style="margin:0">Mark where something has happened on the route. Evacuating then clears only the queue on that stretch: nobody walks through the incident area, and the people on each side walk away from it to the nearest open gate on their side, so two gates are used, one at each end. People in the compartments and the laddu hall stay where they are, and so does the queue beyond those two gates.</p>
+        <div class="form"><label>Closed around the incident <select id="incr"><option value="10">10 m</option><option value="25" selected>25 m</option><option value="50">50 m</option><option value="100">100 m</option></select></label></div>
+        <div class="exbtn"><button id="incpick" aria-pressed="false">Mark incident on the map</button><button id="incclear">Clear incident</button></div>
+        <p class="note" id="incnote"></p>
+      </details>
       <div class="card" data-pane="twin"><h2 id="nowh">Now</h2><div class="kpis" id="kpis"></div></div>
       <div class="card fc" data-pane="twin"><h2>Next 30 minutes</h2>
         <table><thead><tr><th>Forecast</th><th>now</th><th>+30 min</th><th>80% range</th></tr></thead><tbody id="fct"></tbody></table>
@@ -181,6 +190,23 @@ const cv=$('#map'),ctx=cv.getContext('2d');
 function mkPL(pts,amp){const p=[];for(let i=0;i<pts.length;i+=2)p.push([pts[i],pts[i+1]]);const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return{p,c,len:c[c.length-1],a:amp}}
 const plOf=list=>mkPL(list.flat(),null);
 function at(pl,d,lat){d=Math.max(0,Math.min(pl.len,d));let k=1;while(k<pl.c.length-1&&pl.c[k]<d)k++;const a=pl.p[k-1],b=pl.p[k],L=(pl.c[k]-pl.c[k-1])||1e-9,ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,f=d-pl.c[k-1],w=(pl.a?pl.a[Math.min(k-1,pl.a.length-1)]:1)*lat;return[a[0]+ux*f-uy*w,a[1]+uy*f+ux*w]}
+/* drawn dots stay between the walls: a 0.5 m raster of the site (1 road or route floor, 4 room/hall/counter, 2 wall, 3 evacuation route, 0 open ground) and the free width on each side of every path */
+const WR={r:.5};let RW=1;
+function wallRaster(){const[Wb,Hb]=L.bounds,r=WR.r,nx=Math.ceil(Wb/r),ny=Math.ceil(Hb/r),a=new Uint8Array(nx*ny),rt=new Uint8Array(nx*ny);
+  const R=(q,v,arr=a)=>{const x0=Math.max(0,Math.floor(q[0]/r)),x1=Math.min(nx-1,Math.floor((q[0]+q[2])/r)),y0=Math.max(0,Math.floor(q[1]/r)),y1=Math.min(ny-1,Math.floor((q[1]+q[3])/r));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)arr[y*nx+x]=v};
+  L.floors.forEach(q=>R(q,1));L.halls.concat(L.rooms,Object.values(L.stations),Object.values(L.sources),[L.sanctum]).forEach(q=>R(q,4));L.walls.forEach(q=>R(q,2));
+  if(L.evacuation)for(const c of L.evacuation.cells){const dx=c[2]-c[0],dy=c[3]-c[1],l=Math.hypot(dx,dy)||1,h=c[4]/2+1,n=Math.ceil((l+2)/r);   // the evacuation route, 1 m wider than its cells
+    for(let k=0;k<=n;k++){const f=k/n*(l+2)-1,cx=c[0]+dx/l*f,cy=c[1]+dy/l*f;for(let w=-h;w<=h;w+=r/2){const px=Math.floor((cx-dy/l*w)/r),py=Math.floor((cy+dx/l*w)/r);if(px>=0&&px<nx&&py>=0&&py<ny)rt[py*nx+px]=1}}}
+  Object.assign(WR,{nx,ny,a,rt})}
+const wr=(x,y)=>{const i=Math.floor(x/WR.r),j=Math.floor(y/WR.r);return i<0||j<0||i>=WR.nx||j>=WR.ny?0:WR.a[j*WR.nx+i]};
+function free(x,y,dx,dy,max=12){const v0=wr(x,y);if(v0!==1&&v0!==4)return 0;for(let d=.25;d<=max;d+=.25){const v=wr(x+dx*d,y+dy*d);if(v!==v0&&!(v0===1&&v===4)&&!(v0===4&&v===1))return d-.25}return max}
+function clearOf(pl){const n=Math.max(2,Math.ceil(pl.len/2)+1),Lc=new Float32Array(n),Rc=new Float32Array(n);   // free width left and right of the path every 2 m (the least of 3 neighbours)
+  for(let k=0;k<n;k++){const[x,y,ux,uy]=atRaw(pl,k*2,0);Lc[k]=free(x,y,-uy,ux);Rc[k]=free(x,y,uy,-ux)}
+  const m=a=>a.map((v,k)=>Math.min(v,a[Math.max(0,k-1)],a[Math.min(n-1,k+1)]));return{L:m(Lc),R:m(Rc)}}
+function atRaw(pl,d,w){d=Math.max(0,Math.min(pl.len,d));let k=1;while(k<pl.c.length-1&&pl.c[k]<d)k++;const a=pl.p[k-1],b=pl.p[k],Ln=(pl.c[k]-pl.c[k-1])||1e-9,ux=(b[0]-a[0])/Ln,uy=(b[1]-a[1])/Ln,f=d-pl.c[k-1];return[a[0]+ux*f-uy*w,a[1]+uy*f+ux*w,ux,uy]}
+function atD(pl,d,lat){   // as at(), for drawing: the sideways offset is kept far enough from the walls that the whole dot is between them
+  if(!WR.a)return at(pl,d,lat);const c=pl.cl||(pl.cl=clearOf(pl));d=Math.max(0,Math.min(pl.len,d));let k=1;while(k<pl.c.length-1&&pl.c[k]<d)k++;
+  let w=(pl.a?pl.a[Math.min(k-1,pl.a.length-1)]:1)*lat;const j=Math.min(c.L.length-1,Math.round(d/2)),lo=-(c.R[j]-RW),hi=c.L[j]-RW;w=lo>hi?(c.L[j]-c.R[j])/2:Math.max(lo,Math.min(hi,w));return atRaw(pl,d,w)}
 const hash=i=>{let x=(i*2654435761)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;return(x>>>0)/4294967296};
 
 /* ---------- map drawing ---------- */
@@ -201,20 +227,20 @@ function dots(){const m=Math.min(1439,Math.floor(t/60)),S=D.series,n=IDX.sample,
   const A=(key,i,def)=>{if(!GM)return def;const tot=S[key][m];if(!tot)return'--adult';const u=hash(i*2654+key.charCodeAt(0)),a=S[key+'_child'][m]/tot,e=S[key+'_old'][m]/tot;return u<a?'--child':u<a+e?'--elderly':'--adult'};   // groups: colour by the age mix of that line
   // outside line
   const Hn=S.H[m],sp=Math.min(L.out_row/L.out_abreast,P.Q.len/Math.max(Hn,1));   // packed from its head; squeezed only if longer than the road
-  for(let i=0;i<Hn;i+=n){const r=i/n,[x,y]=at(P.Q,(i-i%L.out_abreast)*sp,((r*5)%8-3.5)/3.5*3.5);put(A('H',i,'--out'),x,y)}
+  for(let i=0;i<Hn;i+=n){const r=i/n,col=(r*5)%L.out_abreast,[x,y]=atD(P.Q,(i-i%L.out_abreast)*sp,((col+.5)/L.out_abreast-.5)*L.out_abreast*.7/3.5);put(A('H',i,'--out'),x,y)}
   // compartments
   L.rooms.forEach((r,k)=>{const occ=D.rooms[k][m];for(let i=0;i<occ;i+=n){const j=i/n;put(A('C',k*997+i,'--rm'),r[0]+1+(j%6)*(r[2]-2)/5,r[1]+1+Math.floor(j/6)%8*(r[3]-2)/7)}});
   // darshan lines
-  for(const [arr,pl,col] of [[S.F,P.free,'--line'],[S.P,P.pre,'--linepre']])for(let i=0;i<arr[m];i+=n){const[x,y]=at(pl,i*L.line_row/L.line_abreast,(i%3)-1);put(A(col==='--line'?'F':'P',i,col),x,y)}
+  for(const [arr,pl,col] of [[S.F,P.free,'--line'],[S.P,P.pre,'--linepre']])for(let i=0;i<arr[m];i+=n){const[x,y]=atD(pl,i*L.line_row/L.line_abreast,(i%3)-1);put(A(col==='--line'?'F':'P',i,col),x,y)}
   // counter queues and people being served
-  for(const [id,[pl,k]] of Object.entries(P.sq))for(let i=0;i<S['q'+id][m];i+=n)put(A('H',i,'--queue'),...at(pl,Math.floor(i/k)*.6,k>1?((i%k)-(k-1)/2)/((k-1)/2):0))
+  for(const [id,[pl,k]] of Object.entries(P.sq))for(let i=0;i<S['q'+id][m];i+=n){const[x,y]=atD(pl,Math.floor(i/k)*.6,k>1?((i%k)-(k-1)/2)/((k-1)/2):0);put(A('H',i,'--queue'),x,y)}
   for(const id of ['1000','1001','1002','1300']){const r=L.stations[id];for(let i=0;i<S['b'+id][m];i+=n)put(A('F',i,'--serve'),r[0]+.5+(r[2]-1)*hash(i*7+id.length),r[1]+.5+(r[3]-1)*hash(i*13+3))}
   for(let i=0;i<S.b1200[m];i+=Math.max(1,n/5))put(A('F',i,'--serve'),703+2*hash(i),479+2*hash(i+9));
   // walkers: every walk of 1 in n pilgrims, interpolated along its channel path
   const G=D.legs;let lo=0,hi=order.length;while(lo<hi){const md=(lo+hi)>>1;G.t0[order[md]]<=t?lo=md+1:hi=md}
-  for(let q=lo-1;q>=0;q--){const i=order[q];if(G.t0[i]<t-maxDur)break;if(G.t1[i]<=t)continue;const pl=D.pls[G.path[i]],f=(t-G.t0[i])/Math.max(1,G.t1[i]-G.t0[i]);if(GM)put(AGEC[G.age[i]],...at(pl,f*pl.len-Math.floor(G.gi[i]/3)*.8,((G.gi[i]%3)-1)*.5));else put(G.pre[i]?'--walkpre':'--walk',...at(pl,f*pl.len,G.lat[i]/8))}
+  for(let q=lo-1;q>=0;q--){const i=order[q];if(G.t0[i]<t-maxDur)break;if(G.t1[i]<=t)continue;const pl=D.pls[G.path[i]],f=(t-G.t0[i])/Math.max(1,G.t1[i]-G.t0[i]);if(GM){const[x,y]=atD(pl,f*pl.len-Math.floor(G.gi[i]/3)*.8,((G.gi[i]%3)-1)*.5);put(AGEC[G.age[i]],x,y)}else{const[x,y]=atD(pl,f*pl.len,G.lat[i]/8);put(G.pre[i]?'--walkpre':'--walk',x,y)}}
   return out}
-function draw(){if(!L||!W)return;if(!stat)stat=staticLayer();ctx.drawImage(stat,0,0);if(!D)return;fogDraw();if(EVAC){drawEvac();drawExits();return}
+function draw(){if(!L||!W)return;{const dpr=devicePixelRatio||1;RW=Math.max(1.2*dpr,Math.min(3.2*dpr,s*.9))/s+.15}if(V3.on){if(D)draw3D(EVAC?evLayers():Object.entries(dots()).map(([c,p])=>[c,1,p]));return}if(!stat)stat=staticLayer();ctx.drawImage(stat,0,0);if(!D)return;fogDraw();if(EVAC){drawEvac();drawExits();return}
   const dpr=devicePixelRatio||1,r=Math.max(1.2*dpr,Math.min(3.2*dpr,s*.9));const pts=dots();
   for(const [col,a] of Object.entries(pts)){ctx.fillStyle=css(col);ctx.beginPath();for(let i=0;i<a.length;i+=2){const x=X(a[i]),y=Y(a[i+1]);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832)}ctx.fill()}drawExits()}
 
@@ -282,14 +308,15 @@ const PACE=['child','adult','elderly'],PACEL={child:"groups with a child",adult:
 function evNearest(x,y){const N=EVN;let bi=-1,bd=Infinity;for(let i=0;i<N.C;i++){const c=N.cells[i],dx=c[2]-c[0],dy=c[3]-c[1];let u=((x-c[0])*dx+(y-c[1])*dy)/(dx*dx+dy*dy);u=u<0?0:u>1?1:u;const ex=x-(c[0]+u*dx),ey=y-(c[1]+u*dy),d2=ex*ex+ey*ey;if(d2<bd){bd=d2;bi=i}}
   const lim=N.cells[bi][4]/2+N.params.tol;return bd<=lim*lim?bi:-1}
 function evGates(extra=[]){const out=[],seen=new Set();for(const g of EVN.exits.filter(g=>g.normal||evOpen.has(g.id)).concat(extra))if(!seen.has(g.vert)){seen.add(g.vert);out.push(g)}return out}
-function evRoutes(gs){   // for every open gate k: walking distance from each cell and the next node towards it (a tree per gate), as evacuation.route_all
+function evRoutes(gs,lim){   // lim (incident mode): gate k starts only from cells on its side, and walks into the incident area but not through it
+  const okE=(u,v,k)=>!lim||lim.side[v]===lim.sk[k]||(lim.B[v]&&(lim.B[u]||lim.side[u]===lim.sk[k]));   // for every open gate k: walking distance from each cell and the next node towards it (a tree per gate), as evacuation.route_all
   const N=EVN,C=N.C,E=gs.length,ln=N.cells.map(c=>c[5]),Dd=Array.from({length:E},()=>new Float64Array(C).fill(Infinity)),H=Array.from({length:E},(_,k)=>new Int32Array(C).fill(C+k));
   const less=(d1,u1,d2,u2)=>d1<d2||(d1===d2&&u1<u2);
   for(let k=0;k<E;k++){const dist=Dd[k],nxt=H[k],done=new Uint8Array(C),hd=[],hi=[];
     const push=(d,u)=>{hd.push(d);hi.push(u);let q=hd.length-1;while(q>0){const a=(q-1)>>1;if(!less(d,u,hd[a],hi[a]))break;hd[q]=hd[a];hi[q]=hi[a];q=a}hd[q]=d;hi[q]=u};
     const pop=()=>{const d=hd[0],u=hi[0],ld=hd.pop(),lu=hi.pop(),n=hd.length;if(n){let q=0;for(;;){let c=2*q+1;if(c>=n)break;if(c+1<n&&less(hd[c+1],hi[c+1],hd[c],hi[c]))c++;if(!less(hd[c],hi[c],ld,lu))break;hd[q]=hd[c];hi[q]=hi[c];q=c}hd[q]=ld;hi[q]=lu}return[d,u]};
-    const v0=N.verts[gs[k].vert][2].slice().sort((a,b)=>a-b);for(const v of v0){dist[v]=ln[v]/2}for(const v of v0)push(dist[v],v);
-    while(hd.length){const[d,u]=pop();if(done[u]||d!==dist[u])continue;done[u]=1;for(const v of N.cadj[u])if(!done[v]){const nd=d+(ln[u]+ln[v])/2;if(nd<dist[v]){dist[v]=nd;nxt[v]=u;push(nd,v)}}}}
+    const v0=N.verts[gs[k].vert][2].filter(v=>!lim||lim.side[v]===lim.sk[k]).sort((a,b)=>a-b);for(const v of v0){dist[v]=ln[v]/2}for(const v of v0)push(dist[v],v);
+    while(hd.length){const[d,u]=pop();if(done[u]||d!==dist[u])continue;done[u]=1;for(const v of N.cadj[u])if(!done[v]&&okE(u,v,k)){const nd=d+(ln[u]+ln[v])/2;if(nd<dist[v]){dist[v]=nd;nxt[v]=u;push(nd,v)}}}}
   return{Dd,H}}
 function evAssign(gs,Dd,H,own){   // share of each cell's people heading for each gate, as evacuation.assign
   const N=EVN,C=N.C,E=gs.length,p=N.params,cap=gs.map(g=>p.q_max*g.width),Qc=N.cells.map(c=>p.q_max*c[4]),X=Array.from({length:C},()=>new Float64Array(E));
@@ -317,17 +344,19 @@ function evInitial(tt,full=false){   // one row of people per node; three (pace 
   if(S.b1200[m])add(704,480,S.b1200[m],mF);
   const G=D.legs,eye=[[1,0,0],[0,1,0],[0,0,1]];for(let i=0;i<G.t0.length;i++)if(G.t0[i]<=tt&&G.t1[i]>tt){const pl=D.pls[G.path[i]],[x,y]=at(pl,(tt-G.t0[i])/Math.max(1,G.t1[i]-G.t0[i])*pl.len,0);add(x,y,IDX.sample,GM?eye[G.pace[i]]:one)}
   return{n,off}}
-function evState(n,extra){   // a run of the model from state n (one row per pace class), with the open fixed gates + extra gates
+function evState(n,extra,inc=null){   // a run of the model from state n (one row per pace class), with the open fixed gates + extra gates
   const N=EVN,C=N.C,F=N.feeders,p=N.params,K=n.length,wb=p.q_max/(p.rho_jam-p.q_max/p.speed);
   const V={el:0,K,sp:K>1?p.pace:[1],n,n0:evSum(n),extra,hist:[[0,evSum(n),...n.map(evSum)]],marks:{},done:null,saved:{},
     fwd:Float64Array.from(N.cells,c=>p.speed*p.dt/c[5]),Qc:Float64Array.from(N.cells,c=>p.q_max*c[4]*p.dt),Ncap:Float64Array.from(N.cells,c=>p.rho_jam*c[4]*c[5]),back:Float64Array.from(N.cells,c=>wb*p.dt/c[5]),
-    Qf:Float64Array.from(F,f=>p.q_max*f[1]*p.dt),fc:F.map(f=>f[0])};
-  evGatesInto(V);return V}
+    Qf:Float64Array.from(F,f=>p.q_max*f[1]*p.dt),fc:F.map(f=>f[0]),inc};
+  V.fwd0=V.fwd.slice();evGatesInto(V);return V}
 function evGatesInto(V){   // (re)build everything that depends on which gates are open: routes, the choice of gate, who is heading where
   const N=EVN,C=N.C,p=N.params,K=V.K,NN=V.n[0].length,NF=NN-C,fc=V.fc;
   if(V.gs)V.gs.forEach((g,e)=>{V.saved[g.id]=(V.saved[g.id]||0)+V.outk.reduce((a,o)=>a+o[e],0)});
-  V.gs=evGates(V.extra);const gs=V.gs,E=gs.length;V.Qe=Float64Array.from(gs,g=>p.q_max*g.width*p.dt);V.outk=Array.from({length:K},()=>new Float64Array(E));
-  const{Dd,H}=evRoutes(gs),tot=new Float64Array(NN);for(const r of V.n)for(let i=0;i<NN;i++)tot[i]+=r[i];
+  if(V.inc)V.inc.plan=incPlan(V.inc,evGates(V.extra));V.gs=V.inc?V.inc.plan.use.map(u=>u.g):evGates(V.extra);const gs=V.gs,E=gs.length;V.Qe=Float64Array.from(gs,g=>p.q_max*g.width*p.dt);V.outk=Array.from({length:K},()=>new Float64Array(E));
+  const{Dd,H}=evRoutes(gs,V.inc?{side:V.inc.cells.side,B:V.inc.cells.B,sk:V.inc.plan.use.map(u=>u.k)}:null),tot=new Float64Array(NN);
+  if(V.inc)for(let i=0;i<C;i++)V.fwd[i]=Dd.some(d=>isFinite(d[i]))?V.fwd0[i]:0;   // nobody walks through the incident: people with no gate on their side wait
+  for(const r of V.n)for(let i=0;i<NN;i++)tot[i]+=r[i];
   const fown=new Float64Array(C);for(let k=0;k<NF;k++)fown[fc[k]]+=tot[C+k];const own=Float64Array.from({length:C},(_,i)=>tot[i]+fown[i]);
   const X=evAssign(gs,Dd,H,own);V.H=H;V.X=X;
   V.m=Array.from({length:K},(_,k)=>Array.from({length:E},(_,g)=>{const a=new Float64Array(NN);for(let i=0;i<C;i++)a[i]=V.n[k][i]*X[i][g];for(let q=0;q<NF;q++)a[C+q]=V.n[k][C+q]*X[fc[q]][g];return a}));
@@ -357,7 +386,7 @@ function evStep(V){const C=EVN.C,gs=V.gs,E=gs.length,K=V.K,NN=V.n[0].length,NF=N
     for(let i=0;i<C;i++)a[i]+=into[i]+intf[i];V.outk[k][g]+=out}
   for(let k=0;k<K;k++){const r=V.n[k];r.fill(0);for(let g=0;g<E;g++){const a=m_[k][g];for(let i=0;i<NN;i++)r[i]+=a[i]}}}
 function evAdvance(V,sec,live){const p=EVN.params,goal=V.el+sec;
-  while(V.done==null&&V.el+1e-9<goal){if(V.el>=p.response_s)evStep(V);V.el+=p.dt;const left=evSum(V.n);
+  while(V.done==null&&V.el+1e-9<goal){if(V.el>=p.response_s&&V.gs.length)evStep(V);V.el+=p.dt;if(V.gout){const st=Math.round(V.el);for(const id in V.gout)V.gout[id][st]=evOut(V,id)}const left=evSum(V.n);
     for(const q of [50,90,95])if(V.marks[q]==null&&left<=V.n0*(1-q/100))V.marks[q]=V.el;
     if(Math.round(V.el)%p.record_s===0||left<.5)V.hist.push([V.el,left,...V.n.map(evSum)]);
     if(left<.5||V.el>=p.max_s){if(V.hist[V.hist.length-1][0]!==V.el)V.hist.push([V.el,left,...V.n.map(evSum)]);V.done=V.el;if(live)setPlay(false)}}}
@@ -366,16 +395,63 @@ function evMetrics(V){const h=V.hist,n0=V.n0;let a=0;for(let i=1;i<h.length;i++)
   const ct=(f)=>{const lim=n0*(1-f)+(f===1?.5:0);const r=h.find(x=>x[1]<=lim);return r?r[0]/60:NaN};return{mean:a/Math.max(n0,1)/60,p95:ct(.95),all:ct(1)}}
 function evRun(n,extra){const V=evState(n.map(r=>Float64Array.from(r)),extra);evAdvance(V,EVN.params.max_s+10,false);return V}
 
-/* ---------- live evacuation on the map ---------- */
-function frozenDots(){const pts=dots(),out={},lr=L.stations['1300'],inR=(x,y,r)=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
-  for(const [col,a] of Object.entries(pts)){if(col==='--rm')continue;const keep=[];for(let i=0;i<a.length;i+=2){const x=a[i],y=a[i+1];
-    if(inR(x,y,lr)||L.rooms.some(r=>inR(x,y,r)))continue;if(evNearest(x,y)<0)keep.push(x,y)}out[col]=keep}
+/* ---------- incident area: clear one stretch of the queue through the nearest open gate on each side ---------- */
+let INC=null,INCPICK=false;
+function incCells(inc){const N=EVN,C=N.C,B=new Uint8Array(C),ln=N.cells.map(c=>c[5]);
+  for(let i=0;i<C;i++){const c=N.cells[i],dx=c[2]-c[0],dy=c[3]-c[1];let u=((inc.x-c[0])*dx+(inc.y-c[1])*dy)/((dx*dx+dy*dy)||1);u=u<0?0:u>1?1:u;if(Math.hypot(inc.x-c[0]-u*dx,inc.y-c[1]-u*dy)<=inc.r)B[i]=1}
+  const side=new Int32Array(C).fill(-1),touch=[];   // the route falls apart into sides once the incident area is closed
+  for(let i=0;i<C;i++)if(!B[i]&&side[i]<0){const k=touch.length,st=[i];side[i]=k;let tt=false;while(st.length){const u=st.pop();for(const v of N.cadj[u]){if(B[v])tt=true;else if(side[v]<0){side[v]=k;st.push(v)}}}touch.push(tt)}
+  const dI=new Float64Array(C).fill(Infinity),done=new Uint8Array(C);   // walking distance from the edge of the incident area
+  for(let i=0;i<C;i++)if(!B[i]&&N.cadj[i].some(v=>B[v]))dI[i]=ln[i]/2;
+  for(;;){let u=-1,bd=Infinity;for(let i=0;i<C;i++)if(!done[i]&&dI[i]<bd){bd=dI[i];u=i}if(u<0)break;done[u]=1;for(const v of N.cadj[u])if(!B[v]&&side[v]===side[u]&&dI[u]+(ln[u]+ln[v])/2<dI[v])dI[v]=dI[u]+(ln[u]+ln[v])/2}
+  return{B,side,touch,dI,nB:B.reduce((a,b)=>a+b,0)}}
+function incPlan(inc,gs){const X_=inc.cells||(inc.cells=incCells(inc)),{B,side,touch,dI}=X_,C=EVN.C,best={};
+  for(const g of gs)for(const c of EVN.verts[g.vert][2]){const k=side[c];if(k<0||!touch[k])continue;if(!best[k]||dI[c]<best[k].d)best[k]={g,k,d:dI[c]}}
+  const sides=touch.map((x,k)=>x?k:-1).filter(k=>k>=0),use=sides.map(k=>best[k]).filter(Boolean),aff=new Uint8Array(C);
+  for(let i=0;i<C;i++)if(B[i]||(best[side[i]]&&dI[i]<=best[side[i]].d+1e-6))aff[i]=1;   // the stretch from the incident to the gate on each side
+  return{use,aff,sides:sides.length,noGate:sides.filter(k=>!best[k]).length}}
+function incSet(wx,wy){if(!EVN)return;let bi=-1,bd=Infinity;for(let i=0;i<EVN.C;i++){const c=EVN.cells[i],dx=c[2]-c[0],dy=c[3]-c[1];let u=((wx-c[0])*dx+(wy-c[1])*dy)/((dx*dx+dy*dy)||1);u=u<0?0:u>1?1:u;const d=Math.hypot(wx-c[0]-u*dx,wy-c[1]-u*dy)-c[4]/2;if(d<bd){bd=d;bi=i}}
+  INCPICK=false;cv.style.cursor='';$('#incpick').setAttribute('aria-pressed','false');if(bd>15){$('#incnote').textContent='That is not on the route: click on the sheds, a corridor or the temple lanes.';return}
+  INC={x:wx,y:wy,r:+$('#incr').value};incShow();draw()}
+function incShow(){const b=$('#evac');if(!EVAC)b.textContent=INC?'⚠ Evacuate incident area':'⚠ Start evacuation';$('#inccount').textContent=INC?'· marked':'';
+  if(!INC){$('#incnote').textContent='No incident marked.';return}INC.r=+$('#incr').value;INC.cells=null;const p=incPlan(INC,evGates([]));
+  let ppl=0;if(D){const{n}=evInitial(t);for(let i=0;i<EVN.C;i++)if(p.aff[i])for(const r of n)ppl+=r[i]}
+  $('#incnote').textContent=`Incident at (${Math.round(INC.x)}, ${Math.round(INC.y)}), ${INC.r} m around it closed. `+(p.use.length?`Start evacuation clears the queue between ${p.use.map(u=>u.g.normal?(u.g.id==='G'?'the entry gate':'the normal exit'):u.g.id).join(' and ')}: ${ppl>=1?`about ${fmt(ppl)} people at this moment`:'nobody is queuing on that stretch at this moment'}. `:'No open gate on either side: open more gates. ')+(p.noGate?`${p.noGate} side${p.noGate>1?'s have':' has'} no open gate, so the people there wait. `:'')+'The compartments and the laddu hall stay closed.'}
+function drawInc(dpr){const I=EVAC&&EVAC.inc?EVAC.inc:INC;if(!I)return;const x=X(I.x),y=Y(I.y),r=Math.max(6*dpr,I.r*s);
+  ctx.save();ctx.fillStyle='rgba(220,38,38,.16)';ctx.strokeStyle=css('--inc');ctx.lineWidth=2*dpr;ctx.setLineDash([6*dpr,4*dpr]);ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+  ctx.font=`700 ${11*dpr}px Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const tw=ctx.measureText('Incident').width+10*dpr;ctx.fillStyle=css('--inc');ctx.beginPath();ctx.roundRect(x-tw/2,y-r-20*dpr,tw,16*dpr,4*dpr);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('Incident',x,y-r-12*dpr);ctx.restore()}
+
+/* ---------- people who are out: they walk away from the gate onto open ground and stand there ---------- */
+const SPOTS={};
+function outSpots(g){const key=g.id+'@'+g.x+','+g.y;if(SPOTS[key])return SPOTS[key];
+  const r=WR.r,nx=WR.nx,ny=WR.ny,a=WR.a,rt=WR.rt,[ux,uy]=g.out,dr=g.door,cx=dr?dr[0]+dr[2]/2:g.x,cy=dr?dr[1]+dr[3]/2:g.y,dep=dr?(ux?dr[2]:dr[3])/2:0;
+  const cellOk=(i,j)=>{if(i<0||j<0||i>=nx||j>=ny)return false;const k=j*nx+i,v=a[k];return v!==2&&v!==4&&!rt[k]};
+  let sx=cx,sy=cy,i0=-1,j0=-1;for(let d=dep+1;d<dep+15;d+=.5){sx=cx+ux*d;sy=cy+uy*d;const i=Math.floor(sx/r),j=Math.floor(sy/r);if(cellOk(i,j)){i0=i;j0=j;break}}
+  const pts=[];if(i0>=0){const seen=new Uint8Array(nx*ny),q=[i0,j0];seen[j0*nx+i0]=1;
+    for(let h=0;h<q.length;h+=2){const i=q[h],j=q[h+1],x=(i+.5)*r,y=(j+.5)*r;
+      if(i%4===0&&j%4===0&&Math.hypot(x-cx,y-cy)>8){let ok=true;for(let di=-2;di<=2&&ok;di++)for(let dj=-2;dj<=2;dj++){if(!cellOk(i+di,j+dj)){ok=false;break}}if(ok)pts.push([x,y,Math.hypot(x-sx,y-sy)])}   // 2 m apart, 1 m from any wall, keeping the first 8 m clear
+      for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const i2=i+di,j2=j+dj;if(!cellOk(i2,j2)||seen[j2*nx+i2])continue;const x2=(i2+.5)*r,y2=(j2+.5)*r;if((x2-cx)*ux+(y2-cy)*uy<.5||Math.hypot(x2-sx,y2-sy)>120)continue;seen[j2*nx+i2]=1;q.push(i2,j2)}}}
+  pts.sort((p,q)=>p[2]-q[2]);return SPOTS[key]={x:cx,y:cy,pts:pts.slice(0,8000).flatMap(p=>[p[0],p[1]])}}   // nearest first, in a half circle behind the gate
+function safeDots(V){const out=[];if(!V.gout)return out;const smp=IDX.sample,st=Math.round(V.el),sp=EVN.params.speed;
+  for(const g of EVN.exits.concat(V.extra)){const a=V.gout[g.id];if(!a)continue;const k=Math.floor((a[Math.min(st,a.length-1)]||0)/smp);if(!k)continue;const S=outSpots(g),m=Math.min(k,S.pts.length/2);
+    for(let j=0;j<m;j++){const need=(j+.5)*smp;let lo=0,hi=st;while(lo<hi){const md=(lo+hi)>>1;a[md]>=need?hi=md:lo=md+1}   // the second this person went through the gate
+      const x1=S.pts[2*j],y1=S.pts[2*j+1],d=Math.hypot(x1-S.x,y1-S.y),f=Math.min(1,(V.el-lo)*sp/Math.max(d,.1));out.push(S.x+(x1-S.x)*f,S.y+(y1-S.y)*f)}}
   return out}
+function evLayers(){const V=EVAC,a=[];for(const[c,p] of Object.entries(V.frozen))a.push([c,.25,p]);for(const[c,p] of Object.entries(evDots(V)))a.push([c,1,p]);a.push(['--safe',1,safeDots(V)]);return a}
+
+/* ---------- live evacuation on the map ---------- */
+function frozenDots(aff){const pts=dots(),out={},lr=L.stations['1300'],inR=(x,y,r)=>x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3];
+  for(const [col,a] of Object.entries(pts)){if(col==='--rm'&&!aff)continue;const keep=[];for(let i=0;i<a.length;i+=2){const x=a[i],y=a[i+1];
+    if(inR(x,y,lr)||L.rooms.some(r=>inR(x,y,r))){if(aff)keep.push(x,y);continue}const c=evNearest(x,y);if(c<0||(aff&&!aff[c]))keep.push(x,y)}out[col]=keep}
+  return out}
+function cellFree(i){const N=EVN;N.cl=N.cl||[];if(N.cl[i])return N.cl[i];const c=N.cells[i],dx=c[2]-c[0],dy=c[3]-c[1],l=Math.hypot(dx,dy)||1;let a=12,b=12;
+  for(const f of [.15,.5,.85]){const x=c[0]+dx*f,y=c[1]+dy*f;a=Math.min(a,free(x,y,-dy/l,dx/l));b=Math.min(b,free(x,y,dy/l,-dx/l))}return N.cl[i]=[a,b]}
 function evDots(V){const N=EVN,C=N.C,K=V.K,smp=IDX.sample,out={},cols=K>1?PACE.map(a=>'--'+a):['--evac'];cols.forEach(c=>out[c]=[]);
   const tot=node=>{let x=0;for(let c=0;c<K;c++)x+=V.n[c][node];return x};
   const pick=(node,j)=>{if(K===1)return 0;let u=hash(node*131+j)*tot(node);for(let c=0;c<K;c++){u-=V.n[c][node];if(u<0)return c}return K-1};
   for(let i=0;i<C;i++){const k=Math.round(tot(i)/smp);if(!k)continue;const c=N.cells[i],dx=c[2]-c[0],dy=c[3]-c[1],l=Math.hypot(dx,dy)||1;
-    for(let j=0;j<k;j++){const f=hash(i*7919+j),g=(hash(i*104729+j*31+7)-.5)*c[4]*.8;out[cols[pick(i,j)]].push(c[0]+dx*f-dy/l*g,c[1]+dy*f+dx/l*g)}}
+    const cl=cellFree(i),lo=-(cl[1]-RW),hi=cl[0]-RW;
+    for(let j=0;j<k;j++){const f=hash(i*7919+j);let g=(hash(i*104729+j*31+7)-.5)*c[4]*.8;g=lo>hi?(cl[0]-cl[1])/2:Math.max(lo,Math.min(hi,g));out[cols[pick(i,j)]].push(c[0]+dx*f-dy/l*g,c[1]+dy*f+dx/l*g)}}
   L.rooms.forEach((r,k)=>{const occ=Math.round(tot(C+k));for(let i=0;i<occ;i+=smp){const j=i/smp;out[cols[pick(C+k,j)]].push(r[0]+1+(j%6)*(r[2]-2)/5,r[1]+1+Math.floor(j/6)%8*(r[3]-2)/7)}});
   const lr=L.stations['1300'],nl=V.n[0].length-1,kl=Math.round(tot(nl)/smp);for(let j=0;j<kl;j++)out[cols[pick(nl,j)]].push(lr[0]+.5+(lr[2]-1)*hash(j*3+1),lr[1]+.5+(lr[3]-1)*hash(j*5+2));
   return out}
@@ -391,14 +467,14 @@ function drawExits(){if(!EVN)return;const dpr=devicePixelRatio||1,ok=css('--exit
       ctx.fillStyle=css('--map');ctx.fillRect(X(r[0]),Y(r[1]+r[3]),r[2]*s,r[3]*s);ctx.fillStyle=css('--floor');ctx.fillRect(X(q[0]),Y(q[1]+q[3]),q[2]*s,q[3]*s);
       ctx.fillStyle=css('--wall');ctx.fillRect(X(q[0]),Y(q[1]+q[3]),Math.max(q[2]*s,dpr*.8),Math.max(q[3]*s,dpr*.8))}return}
     if(g.normal&&!V)return;if(TAB==='opt'&&OPT&&g.kind==='opt'&&!V)return;   // the optimiser's new result replaces the saved A/B gates on its tab
-    const col=g.kind==='opt'?'#6a4ce2':ok;
+    const col=V&&V.inc&&!V.gs.includes(g)?no:g.kind==='opt'?'#6a4ce2':ok;
     const o=V?evOut(V,g.id):0,lab=g.normal?`${g.id==='G'?'Entry gate':'Exit'} · ${fmt(o)}`:V?`${g.id} · ${fmt(o)}`:g.id;gateMark(g,col,lab,dpr)});
   const extra=V?V.extra:TAB==='opt'&&OPT?OPT.gates:TAB==='place'?USER:[];
   extra.forEach(g=>gateMark(g,g.seg==='A'?'#6a4ce2':g.seg==='B'?'#f47230':'#db2777',V?`${g.label} · ${fmt(evOut(V,g.id))}`:g.label,dpr));
   if(TAB==='place'&&HOVER){ctx.strokeStyle='#db2777';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.arc(X(HOVER.x),Y(HOVER.y),7*dpr,0,6.2832);ctx.stroke()}
-  ctx.textBaseline='alphabetic'}
+  drawInc(dpr);ctx.textBaseline='alphabetic'}
 function drawEvac(){const dpr=devicePixelRatio||1,r=Math.max(1.2*dpr,Math.min(3.2*dpr,s*.9)),blob=(a,col)=>{ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<a.length;i+=2){const x=X(a[i]),y=Y(a[i+1]);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.2832)}ctx.fill()};
-  ctx.globalAlpha=.25;for(const [col,a] of Object.entries(EVAC.frozen))blob(a,css(col));ctx.globalAlpha=1;for(const [col,a] of Object.entries(evDots(EVAC)))blob(a,css(col))}
+  for(const[col,al,a] of evLayers()){ctx.globalAlpha=al;blob(a,css(col))}ctx.globalAlpha=1}
 function exitList(){if(!EVN)return;const fx=EVN.exits.filter(x=>!x.normal),k=fx.filter(x=>evOpen.has(x.id)).length,V=EVAC;
   $('#exitcount').textContent=`· ${k} of ${fx.length} open`;
   $('#exitnote').textContent=`${k} of ${fx.length} emergency gates open: E1–E5 placed by hand, A1–A3 and B1–B2 from the gate optimiser. Tick the ones that are working; you can change them during an evacuation. In an evacuation people spread over all open gates: each picks the gate with the shortest walk plus the wait there, so a gate further on also takes people when the nearer one is busy. The normal exit and the sheds entry gate are always open.`;
@@ -410,29 +486,33 @@ function evPanels(){if(!EVAC)return;const V=EVAC,left=evSum(V.n),p=EVN.params;
   const mk=q=>V.marks[q]!=null?mmss(V.marks[q]):'–';
   const byPace=V.K>1?`<p class="note" style="margin:2px 0">Still inside: ${PACE.map((a,c)=>`<span style="color:var(--${a});font-weight:700">●</span> ${PACEL[a]} ${fmt(evSum(V.n[c]))}`).join(' · ')}. A group moves at its slowest member's pace.</p>`:'';
   $('#evstat').innerHTML=`<p style="margin:8px 0 4px"><b>${fmt(left)}</b> still inside the route, ${fmt(V.n0-left)} out (${fmt(V.n0)} inside when the alarm sounded at ${hm(V.t0/60)}${V.full?', design case':''}).</p>`+byPace+
-    `<p class="note" style="margin:0">Half out ${mk(50)} · 90 % ${mk(90)} · 95 % ${mk(95)} · everyone ${V.done!=null?mmss(V.done):'–'} (min:s after the alarm). Entry is closed: the outside line on the North road and the road queues (faded) are not inside the route${V.off?`; ${fmt(V.off)} on open roads are not counted`:''}.${p.response_s?` Nobody moves for the first ${p.response_s} s.`:''}</p>`;
+    `<p class="note" style="margin:0">Half out ${mk(50)} · 90 % ${mk(90)} · 95 % ${mk(95)} · everyone ${V.done!=null?mmss(V.done):'–'} (min:s after the alarm). `+(V.inc?`Incident: ${V.inc.r} m around it is closed. Only the queue between ${V.gs.map(g=>g.normal?(g.id==='G'?'the entry gate':'the normal exit'):g.id).join(' and ')} leaves, each person by the gate on their side; the compartments, the laddu hall and the queue beyond those gates stay (faded).`:`Entry is closed: the outside line on the North road and the road queues (faded) are not inside the route${V.off?`; ${fmt(V.off)} on open roads are not counted`:''}.`)+`${p.response_s?` Nobody moves for the first ${p.response_s} s.`:''} Grey dots are people already out, walking onto open ground.</p>`;
   const svg=$('#evchart'),w=svg.clientWidth||300,h=150,T=Math.max(600,(V.done||V.el)*1.05),px=x=>44+x/T*(w-52),py=v=>h-22-v/Math.max(1,V.n0)*(h-36),pts=V.hist.concat([[V.el,left,...V.n.map(evSum)]]);
   const path=k=>pts.map((a,i)=>(i?'L':'M')+px(a[0]).toFixed(1)+','+py(a[k]).toFixed(1)).join(' ');
   svg.innerHTML=`<text x="44" y="11" font-size="12" fill="${css('--mute')}">Pilgrims still inside the route${V.K>1?' (thin: by pace of the group)':''}</text>`+[0,.5,1].map(f=>`<line x1="44" x2="${w-8}" y1="${py(f*V.n0)}" y2="${py(f*V.n0)}" stroke="${css('--rule')}"/><text x="40" y="${py(f*V.n0)+4}" font-size="12" text-anchor="end" fill="${css('--mute')}">${fmt(f*V.n0/1000)}k</text>`).join('')+
     [0,.5,1].map(f=>`<text x="${px(f*T)}" y="${h-6}" font-size="12" text-anchor="${f?f<1?'middle':'end':'start'}" fill="${css('--mute')}">${Math.round(f*T/60)} min</text>`).join('')+
     (V.K>1?PACE.map((a,c)=>`<path d="${path(2+c)}" fill="none" stroke="var(--${a})" stroke-width="1.5"/>`).join(''):'')+
     `<path d="${path(1)}" fill="none" stroke="var(--evac)" stroke-width="2"/><circle cx="${px(V.el)}" cy="${py(left)}" r="4" fill="var(--evac)"/>`}
-function evStart(extra=[],full=false){if(!EVN||!D)return;if(EVAC)evEnd();const {n,off}=evInitial(t,full);
-  EVAC=evState(n,extra);Object.assign(EVAC,{t0:t,off,full,frozen:frozenDots()});setTab('twin');
+function evStart(extra=[],full=false,inc=null){if(!EVN||!D)return;if(EVAC)evEnd();const {n,off}=evInitial(t,full);let aff=null;
+  if(inc){inc=Object.assign({},inc,{cells:null});const p=incPlan(inc,evGates(extra));if(!p.use.length){$('#incnote').textContent='No open gate on either side of the incident: open more gates first.';return}
+    aff=p.aff;for(const r of n)for(let i=0;i<r.length;i++)if(i>=EVN.C||!aff[i])r[i]=0}   // only the queue on that stretch leaves; compartments and the laddu hall stay
+  EVAC=evState(n,extra,inc);Object.assign(EVAC,{t0:t,off,full,frozen:frozenDots(aff),gout:{}});EVN.exits.concat(extra).forEach(g=>EVAC.gout[g.id]=new Float32Array(EVN.params.max_s+2));setTab('twin');
   $('#evac').textContent='■ End evacuation';$('#evac').setAttribute('aria-pressed','true');$('#evcard').hidden=false;
-  $('#key').innerHTML=(EVAC.K>1?PACE.map(a=>`<span style="--c:var(--${a})">Evacuating: ${PACEL[a]}</span>`).join(''):`<span style="--c:var(--evac)">Evacuating (inside the route)</span>`)+`<span style="--c:var(--exit)">Open gate</span><span style="--c:var(--mute)">Closed gate</span><span style="--c:var(--out);opacity:.4">Outside the route, entry closed</span>`+(GM?fogKey():'');
+  $('#key').innerHTML=(EVAC.K>1?PACE.map(a=>`<span style="--c:var(--${a})">Evacuating: ${PACEL[a]}</span>`).join(''):`<span style="--c:var(--evac)">Evacuating (inside the route)</span>`)+`<span style="--c:var(--safe)">Out, on open ground</span><span style="--c:var(--exit)">Open gate</span><span style="--c:var(--mute)">Closed gate</span><span style="--c:var(--out);opacity:.4">Outside the route, entry closed</span>`+(GM?fogKey():'');
   $('#speed').value='1';exitList();evPanels();draw();setPlay(true)}
-function evEnd(){if(!EVAC)return;EVAC=null;$('#evac').textContent='⚠ Start evacuation';$('#evac').setAttribute('aria-pressed','false');$('#evcard').hidden=true;$('#evstat').innerHTML='';
+function evEnd(){if(!EVAC)return;EVAC=null;$('#evac').textContent=INC?'⚠ Evacuate incident area':'⚠ Start evacuation';$('#evac').setAttribute('aria-pressed','false');$('#evcard').hidden=true;$('#evstat').innerHTML='';
   setKey();setPlay(false);exitList();panels();draw();cursor()}
 function evSetup(){EVN=L.evacuation||null;if(!EVN)return;EVN.C=EVN.cells.length;EVN.exits.forEach(x=>{if(!x.normal)evOpen.add(x.id)});
   $('#exitcard').hidden=false;$('#evac').hidden=false;$('#tabs').hidden=false;exitList();
-  const changed=()=>{if(EVAC)evGatesInto(EVAC);exitList();if(EVAC)evPanels();draw()};
+  const changed=()=>{if(EVAC)evGatesInto(EVAC);exitList();if(EVAC)evPanels();if(INC&&!EVAC)incShow();draw()};
   $('#exitlist').onchange=e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?evOpen.add(id):evOpen.delete(id);changed()};
   document.querySelector('#exitcard .exbtn').onclick=e=>{const b=e.target.closest('button');if(!b)return;EVN.exits.forEach(x=>{if(!x.normal)b.dataset.set==='all'?evOpen.add(x.id):b.dataset.set==='none'?evOpen.delete(x.id):(x.kind==='E'?evOpen.add(x.id):evOpen.delete(x.id))});changed()};
-  $('#evac').onclick=()=>EVAC?evEnd():evStart();optSetup();placeSetup()}
+  $('#evac').onclick=()=>EVAC?evEnd():evStart([],false,INC);
+  $('#incpick').onclick=()=>{if(V3.on)set3D(false);INCPICK=!INCPICK;$('#incpick').setAttribute('aria-pressed',String(INCPICK));cv.style.cursor=INCPICK?'crosshair':'';$('#incnote').textContent=INCPICK?'Now click on the route where the incident is.':(INC?$('#incnote').textContent:'No incident marked.')};
+  $('#incclear').onclick=()=>{INC=null;INCPICK=false;$('#incpick').setAttribute('aria-pressed','false');cv.style.cursor='';incShow();draw()};$('#incr').onchange=()=>{if(INC){incShow();draw()}};$('#inccard').hidden=false;incShow();optSetup();placeSetup()}
 
 /* ---------- tabs ---------- */
-function setTab(k){TAB=k;document.querySelectorAll('#tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
+function setTab(k){TAB=k;if(k==='place'&&V3.on)set3D(false);document.querySelectorAll('#tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===k)));
   document.querySelectorAll('[data-pane]').forEach(el=>el.hidden=!el.dataset.pane.split(' ').includes(k));cv.style.cursor=k==='place'?'crosshair':'';HOVER=null;draw()}
 
 /* ---------- gate optimiser (same search as optimise_gates.py) ---------- */
@@ -536,6 +616,50 @@ function renderDays(){const shown=IDX.days.filter(d=>!d.warmup),mx=Math.max(...s
   $('#days').innerHTML=shown.map(d=>`<button class="day" data-d="${d.date}" aria-pressed="${d.date===day}"><b>${d.dow} ${+d.date.slice(8)} Dec</b><small>${fmt(d.darshans)} darshans</small><small>wait ${d.free_wait_p50_h} h</small><i style="width:${(d.arrivals+d.turned_away)/mx*100}%"></i></button>`).join('');
   return shown}
 
+/* ---------- 3D view (three.js, loaded from jsDelivr the first time it is opened): the same people as the map, on the same layout ---------- */
+const V3={on:false,lib:null,people:{},last:null};
+async function set3D(on){const b=$('#v3d');
+  if(on&&!V3.lib){b.textContent='Loading 3D…';try{const[T,O]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]);V3.lib={T,Orbit:O.OrbitControls}}
+    catch(e){b.textContent='3D view';$('#n3d').textContent='';alert('The 3D view needs the three.js library from cdn.jsdelivr.net, which could not be loaded: '+e.message);return}b.textContent='3D view'}
+  if(on&&(INCPICK||TAB==='place')){INCPICK=false;$('#incpick').setAttribute('aria-pressed','false');cv.style.cursor=TAB==='place'?'crosshair':''}
+  V3.on=on;b.setAttribute('aria-pressed',String(on));$('#map3d').hidden=!on;cv.style.visibility=on?'hidden':'';
+  if(on){if(!V3.r)init3D();size3D();aim3D()}draw()}
+function init3D(){const{T,Orbit}=V3.lib,box=$('#map3d'),r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));box.prepend(r.domElement);
+  const cam=new T.PerspectiveCamera(38,1,1,6000),ctl=new Orbit(cam,r.domElement);ctl.maxPolarAngle=Math.PI*.47;ctl.minDistance=15;ctl.maxDistance=2500;ctl.enabled=!LOCK;ctl.addEventListener('change',()=>{if(V3.last)people3D(V3.last);render3D()});
+  Object.assign(V3,{r,cam,ctl,scene:null});$('#n3d').textContent=`Each figure is ${IDX.sample} pilgrims.`}
+function size3D(){if(!V3.r)return;const w=cv.clientWidth,h=cv.clientHeight;V3.r.setSize(w,h,false);V3.r.domElement.style.width='100%';V3.r.domElement.style.height='100%';V3.cam.aspect=w/Math.max(h,1);V3.cam.updateProjectionMatrix()}
+function aim3D(){const[x0,y0,x1,y1]=view,cx=(x0+x1)/2,cy=(y0+y1)/2,d=Math.max(x1-x0,y1-y0)*1.12;V3.ctl.target.set(cx,0,-cy);V3.cam.position.set(cx,d*.62,-cy+d*.78);V3.ctl.update()}
+function scene3D(){   // the layout: floors, rooms and counters as thin slabs, walls 2.5 m high, solid blocks as buildings, the sanctum with a gold vimana
+  const{T}=V3.lib,sc=new T.Scene(),[Wb,Hb]=L.bounds,col=v=>new T.Color(css(v));sc.background=col('--map');
+  sc.add(new T.HemisphereLight(0xffffff,0x8c7a66,1.6));const sun=new T.DirectionalLight(0xffffff,1.4);sun.position.set(400,900,500);sc.add(sun);
+  const ground=new T.Mesh(new T.PlaneGeometry(Wb,Hb),new T.MeshLambertMaterial({color:col('--map')}));ground.rotation.x=-Math.PI/2;ground.position.set(Wb/2,-.05,-Hb/2);sc.add(ground);
+  const unit=new T.BoxGeometry(1,1,1),m4=new T.Matrix4(),slab=(rects,c,h,y0=0)=>{if(!rects.length)return;const m=new T.InstancedMesh(unit,new T.MeshLambertMaterial({color:typeof c==='string'?col(c):c}),rects.length);
+    rects.forEach((q,i)=>{const hh=typeof h==='function'?h(q):h;m4.makeScale(Math.max(q[2],.3),hh,Math.max(q[3],.3));m4.setPosition(q[0]+q[2]/2,y0+hh/2,-(q[1]+q[3]/2));m.setMatrixAt(i,m4)});sc.add(m)};
+  slab(L.floors,'--floor',.12);slab(L.halls,'--hall',.2);slab(L.rooms,'--room',.18);slab(Object.values(L.stations),'--station',.4);slab(Object.values(L.sources),'--serve',.4);
+  const thin=L.walls.filter(q=>Math.min(q[2],q[3])<2),solid=L.walls.filter(q=>Math.min(q[2],q[3])>=2);slab(thin,'--wall',2.5);slab(solid,'--wall',q=>Math.min(14,4+Math.min(q[2],q[3])/3));
+  const sq=L.sanctum,gold=new T.MeshStandardMaterial({color:0xe0a526,metalness:.6,roughness:.35}),cx=sq[0]+sq[2]/2,cz=-(sq[1]+sq[3]/2),w=Math.max(sq[2],sq[3]);
+  const base=new T.Mesh(new T.BoxGeometry(sq[2],6,sq[3]),gold);base.position.set(cx,3,cz);sc.add(base);const vim=new T.Mesh(new T.ConeGeometry(w*.75,w*1.3,4),gold);vim.rotation.y=Math.PI/4;vim.position.set(cx,6+w*.65,cz);sc.add(vim);
+  for(const[k,[x,y]] of Object.entries(L.labels))sc.add(label3D(k,x,y,6,'#1d1310','rgba(255,255,255,.88)'));
+  V3.gates=new T.Group();sc.add(V3.gates);V3.gkey=null;V3.people={};V3.scene=sc;V3.theme=css('--map')}
+function label3D(text,x,y,h,ink,bg){const{T}=V3.lib,c=document.createElement('canvas'),g=c.getContext('2d'),fs=40;g.font=`700 ${fs}px Inter,sans-serif`;const w=g.measureText(text).width+24;c.width=w;c.height=fs+18;
+  g.font=`700 ${fs}px Inter,sans-serif`;g.fillStyle=bg;g.beginPath();g.roundRect(0,0,w,c.height,10);g.fill();g.fillStyle=ink;g.textBaseline='middle';g.fillText(text,12,c.height/2+2);
+  const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,sizeAttenuation:false}));const sh=.022;sp.scale.set(sh*w/c.height,sh,1);sp.center.set(.5,0);sp.position.set(x,h,-y);sp.renderOrder=5;return sp}
+function gates3D(){const{T}=V3.lib,G=V3.gates;if(!EVN)return;const V=EVAC,I0=V&&V.inc?V.inc:INC,list=EVN.exits.filter(g=>!g.normal&&evOpen.has(g.id)).concat(V?V.extra.concat(EVN.exits.filter(g=>g.normal)):[]);
+  const key=list.map(g=>g.id+(!V||!V.inc||V.gs.includes(g)?'':'-')).join()+'|'+(I0?[I0.x,I0.y,I0.r]:'');if(key===V3.gkey)return;V3.gkey=key;
+  G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});G.clear();
+  for(const g of list){const used=!V||!V.inc||V.gs.includes(g),c=!used?css('--mute'):g.kind==='opt'?'#6a4ce2':css('--exit'),m=new T.Mesh(new T.BoxGeometry(g.out[0]?2:g.width,3.2,g.out[0]?g.width:2),new T.MeshLambertMaterial({color:new T.Color(c)}));
+    m.position.set(g.x+g.out[0]*6,1.6,-(g.y+g.out[1]*6));G.add(m);G.add(label3D(g.label||(g.normal?(g.id==='G'?'Entry':'Exit'):g.id),g.x+g.out[0]*10,g.y+g.out[1]*10,4,'#fff',c))}
+  const I=V&&V.inc?V.inc:INC;if(I){const ring=new T.Mesh(new T.RingGeometry(Math.max(1,I.r-1.2),I.r,64),new T.MeshBasicMaterial({color:0xdc2626,transparent:true,opacity:.75,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(I.x,.6,-I.y);G.add(ring);
+    const disc=new T.Mesh(new T.CircleGeometry(I.r,64),new T.MeshBasicMaterial({color:0xdc2626,transparent:true,opacity:.15}));disc.rotation.x=-Math.PI/2;disc.position.set(I.x,.5,-I.y);G.add(disc);G.add(label3D('Incident',I.x,I.y,4,'#fff','#dc2626'))}}
+function people3D(layers){const{T}=V3.lib,P_=V3.people,m4=new T.Matrix4(),k=Math.max(1,Math.min(4,V3.cam.position.distanceTo(V3.ctl.target)/350)),seen=new Set();   // figures grow a little when seen from far away
+  for(const[colr,al,a] of layers){const key=colr+'|'+al,n=a.length/2;seen.add(key);let m=P_[key];
+    if(!m||m.instanceMatrix.count<n){if(m){V3.scene.remove(m);m.dispose()}const cap=Math.max(256,Math.ceil(n*1.5));m=new T.InstancedMesh(new T.CylinderGeometry(.75,.75,1.8,8),new T.MeshLambertMaterial({color:new T.Color(css(colr)),transparent:al<1,opacity:al}),cap);m.frustumCulled=false;P_[key]=m;V3.scene.add(m)}
+    for(let i=0;i<n;i++){m4.makeScale(k,k,k);m4.setPosition(a[2*i],.9*k+.15,-a[2*i+1]);m.setMatrixAt(i,m4)}m.count=n;m.instanceMatrix.needsUpdate=true}
+  for(const key in P_)if(!seen.has(key))P_[key].count=0}
+function render3D(){if(V3.on&&V3.scene)V3.r.render(V3.scene,V3.cam)}
+function draw3D(layers){if(!V3.scene||V3.theme!==css('--map'))scene3D();V3.last=layers;gates3D();people3D(layers);render3D()}
+$('#v3d').onclick=()=>set3D(!V3.on);
+
 /* ---------- loading and playing ---------- */
 async function pick(d){day=d;document.querySelectorAll('.day').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));$('#load').textContent='Loading '+d+'…';$('#load').style.display='grid';
   const ck=(GM?'g:':'')+d;if(!cache[ck]){const r=await fetch(`${GM?'data_groups':'data'}/day_${d}.json`);cache[ck]=await r.json()}
@@ -549,13 +673,16 @@ $('#fct').onclick=e=>{const r=e.target.closest('tr[data-i]');if(r){sel=+r.datase
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key===' '){e.preventDefault();if(!EVAC||EVAC.done==null)setPlay(!playing)}if(e.key==='ArrowRight')seek(t+600);if(e.key==='ArrowLeft')seek(t-600)});
 $('#views').innerHTML=Object.keys(VIEWS).map((k,i)=>`<button aria-pressed="${!i}">${k}</button>`).join('');
 $('#views').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=VIEWS[b.textContent].slice();document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x===b));fit()};
-let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,view.slice(),false];cv.setPointerCapture(e.pointerId)};cv.onpointerup=e=>{if(drag&&!drag[3])placeClick(e);drag=null};
-cv.onpointermove=e=>{if(!drag){placeHover(e);return}if(!drag[3]&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4)return;drag[3]=true;const dpr=devicePixelRatio||1,dx=(e.clientX-drag[0])*dpr/s,dy=(e.clientY-drag[1])*dpr/s,v=drag[2];view=[v[0]-dx,v[1]+dy,v[2]-dx,v[3]+dy];fit()};
-cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1,wx=((e.clientX-r.left)*dpr-ox)/s,wy=(oy-(e.clientY-r.top)*dpr)/s,k=e.deltaY>0?1.2:1/1.2;view=[wx-(wx-view[0])*k,wy-(wy-view[1])*k,wx+(view[2]-wx)*k,wy+(view[3]-wy)*k];fit()},{passive:false});
-const ro=new ResizeObserver(()=>{fit();if(D){timeline();cursor();panels();evPanels()}});ro.observe(cv);
+let LOCK=false;try{LOCK=localStorage.getItem('twinLock')==='1'}catch(e){}
+function setLock(v){LOCK=v;$('#lock').setAttribute('aria-pressed',v);$('#lock').textContent=v?'🔒 Map locked':'🔓 Lock map';cv.classList.toggle('locked',v);if(V3.ctl)V3.ctl.enabled=!v;try{localStorage.setItem('twinLock',v?'1':'0')}catch(e){}}
+$('#lock').onclick=()=>setLock(!LOCK);setLock(LOCK);
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,view.slice(),false];cv.setPointerCapture(e.pointerId)};cv.onpointerup=e=>{if(drag&&!drag[3]){if(INCPICK){const[wx,wy]=worldAt(e);incSet(wx,wy)}else placeClick(e)}drag=null};
+cv.onpointermove=e=>{if(!drag){placeHover(e);return}if(LOCK)return;if(!drag[3]&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4)return;drag[3]=true;const dpr=devicePixelRatio||1,dx=(e.clientX-drag[0])*dpr/s,dy=(e.clientY-drag[1])*dpr/s,v=drag[2];view=[v[0]-dx,v[1]+dy,v[2]-dx,v[3]+dy];fit()};
+cv.addEventListener('wheel',e=>{if(LOCK)return;e.preventDefault();const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1,wx=((e.clientX-r.left)*dpr-ox)/s,wy=(oy-(e.clientY-r.top)*dpr)/s,k=e.deltaY>0?1.2:1/1.2;view=[wx-(wx-view[0])*k,wy-(wy-view[1])*k,wx+(view[2]-wx)*k,wy+(view[3]-wy)*k];fit()},{passive:false});
+const ro=new ResizeObserver(()=>{fit();if(V3.on){size3D();draw()}if(D){timeline();cursor();panels();evPanels()}});ro.observe(cv);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{stat=null;draw()});new MutationObserver(()=>{stat=null;draw();if(D){timeline();panels()}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-(async()=>{const r=await fetch('data/index.json');IDX=IDXN=await r.json();L=IDX.layout;
+(async()=>{const r=await fetch('data/index.json');IDX=IDXN=await r.json();L=IDX.layout;wallRaster();
   P={Q:mkPL(L.outside_queue.flat(),[3.5,3.5,3.5]),free:mkPL(L.free_lane.flat(),null),pre:mkPL(L.pre_lane.flat(),null),sq:{}};P.free.a=P.free.p.map(()=>.4);P.pre.a=P.pre.p.map(()=>.4);
   for(const [id,[pts,k]] of Object.entries(L.station_queues))P.sq[id]=[mkPL(pts.flat(),pts.map(()=>(k-1)/2*.9)),k];evSetup();
   const shown=renderDays();$('#grp').onclick=()=>setGroups(!GM);$('#tabs').onclick=e=>{const b=e.target.closest('[role=tab]');if(b){setTab(b.dataset.tab);grpDay()}};
