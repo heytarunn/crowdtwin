@@ -150,6 +150,23 @@ Serve the folder as before and open `twin/`.
   - **⚠ Start evacuation** evacuates from the moment on screen. The map shows the crowd moving to the gates, with counts per gate.
   - An **Evacuation** card appears with the time to get half, 90 %, 95 % and everyone out.
   - The **Next 30 minutes** card explains its 80% range.
+  - **Evacuation colours.** People evacuating are cyan; people who are out are grey, walking from their gate onto the open ground behind it. Each group stands in a half circle starting 8 m from the door, so the doorway stays clear. People who do not move (outside line, road queues) are faded. In groups mode, people evacuating keep their group-pace colours.
+  - **Evacuation playback speed.** The playback starts at 1 min/s, i.e. 60 times real time; the clock shows real minutes after the alarm. The times themselves come from the model: about 1.3 people per metre of door per second, so a 4 m gate lets out about 310 people a minute and queues build up behind busy gates.
+  - **Incident area** (folded card). Click **Mark incident on the map**, then click the route, and choose how much is closed around it (10–100 m). **⚠ Evacuate incident area** then:
+    - closes the incident area, so nobody walks through it;
+    - sends people on each side to the nearest open gate on their side, measured along the route, so two gates are used, one at each end;
+    - clears only the queue between the incident and those two gates;
+    - leaves the compartments, the laddu hall and the queue beyond those gates where they are (shown faded).
+
+    If you close one of the two gates during the evacuation, that side switches to its next open gate. A side with no open gate waits. Incident mode is in the player only; `evacuation.py` has no incident option.
+  - **🔓 Lock map** stops the mouse wheel and dragging from zooming or moving the map. The page then scrolls normally, and the view buttons still work. The setting is remembered in the browser.
+  - **3D view** shows the same moment in 3D:
+    - walls 2.5 m high, buildings as blocks, the sanctum with a gold vimana;
+    - the same people as the map, and the open gates and incident;
+    - drag to turn, right-drag to move, scroll to zoom.
+
+    It plays and evacuates like the map. To mark an incident or place gates, switch back to the map; the density fog is not shown in 3D. The 3D view loads the three.js library (0.160) from cdn.jsdelivr.net the first time it is opened, so it needs internet; everything else works offline.
+  - **Dots stay between the walls.** Before, the outside line was drawn up to 12 m either side of its path, and walkers could overlap a wall when zoomed out. Now every drawn dot keeps its whole radius inside the walls. Only the drawing changed; the simulation and its counts did not.
 - **Gate optimiser tab.** Runs the same search as `optimise_gates.py` in the browser in about 5 s. You can choose:
   - the starting state (design case, or the moment on screen);
   - how many gates before and after the compartments (any number);
